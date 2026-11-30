@@ -15,7 +15,7 @@
 
 export const SPORTS = [
   "skiing", "running", "strength", "cycling", "swimming",
-  "hiking", "pilates", "yoga", "mobility",
+  "hiking", "pilates", "yoga", "mobility", "climbing",
 ];
 
 export const SPORT_META = {
@@ -28,6 +28,7 @@ export const SPORT_META = {
   pilates: { label: "Pilates", icon: "🧘", color: "#f4a7c3" },
   yoga: { label: "Yoga", icon: "🕉️", color: "#c3a6e8" },
   mobility: { label: "Stretching / Mobility", icon: "🤸", color: "#63e6be" },
+  climbing: { label: "Rock Climbing", icon: "🧗", color: "#e76f51" },
 };
 
 /**
@@ -35,13 +36,14 @@ export const SPORT_META = {
  * heart rate cannot see muscular / isometric load, so an HR-derived number
  * (hrTSS, or a Strava Relative Effort, which is HR-based for these sports)
  * must never re-price them. Ratified in the Coaches' Corner, Nov 1, 2026
- * (strength), extended to pilates/yoga when those sports were added.
+ * (strength), extended to pilates/yoga when those sports were added, and to
+ * climbing on Nov 30, 2026 (grip / isometric load is likewise HR-invisible).
  * These sports also carry no Personal Bests records.
  */
-export const ESTIMATED_LOAD_SPORTS = ["strength", "pilates", "yoga", "mobility"];
+export const ESTIMATED_LOAD_SPORTS = ["strength", "pilates", "yoga", "mobility", "climbing"];
 
 /** Sports with no Personal Bests board (workouts count; records don't). */
-export const NO_RECORD_SPORTS = ["hiking", "pilates", "yoga", "mobility"];
+export const NO_RECORD_SPORTS = ["hiking", "pilates", "yoga", "mobility", "climbing"];
 
 export const MIN_DIFFICULTY = 0.5;
 export const MAX_DIFFICULTY = 2.0;
@@ -51,9 +53,12 @@ export const MAX_DIFFICULTY = 2.0;
  * entry path — coach block, manual log, Feed re-rate — can exceed them).
  * Mobility is deliberately near-zero points (10 min ≈ 5 pts): it rewards
  * the habit without being farmable. Approved in the Corner and green-lit
- * by Casey, Nov 20, 2026.
+ * by Casey, Nov 20, 2026. Climbing is capped at 1.0 (Nov 30, 2026): only
+ * time actually on the wall is logged as minutes — belaying and resting
+ * between attempts earn nothing — and difficulty tops out at 1.0 for hard
+ * bouldering / lead climbing (≈0.8 for easy top-rope mileage).
  */
-export const SPORT_DIFFICULTY_CAPS = { mobility: 0.5 };
+export const SPORT_DIFFICULTY_CAPS = { mobility: 0.5, climbing: 1.0 };
 
 /* ---------------- date helpers (local "YYYY-MM-DD" strings) ---------------- */
 

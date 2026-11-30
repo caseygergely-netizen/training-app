@@ -11,14 +11,14 @@ score difficulty, how to manage the handicap, and how to read the board.
     session points = Load × handicap
 
 - Load: the session's training load (TSS-style). Priced in this order:
-  estimated sports (strength / pilates / yoga / mobility) always use minutes ×
+  estimated sports (strength / pilates / yoga / mobility / climbing) always use minutes ×
   difficulty; cycling with power + FTP uses TSS; running and skiing NEVER
   price off Relative Effort (killed Nov 2, 2026) — hrTSS, else the
   estimate; then Relative Effort (cycling / swim only); then hrTSS; else
   minutes × difficulty. Measured loads are duration-discounted past a
   sport cap (run 120 min, ski 180, swim 120 — the excess counts at a
   reduced rate; cycling is never discounted).
-  EXCEPTIONS: strength, pilates, yoga and mobility are ALWAYS estimated — heart
+  EXCEPTIONS: strength, pilates, yoga, mobility and climbing are ALWAYS estimated — heart
   rate cannot see muscular load, so HR / Relative Effort never price
   them. Hiking's estimate adds elevation: ~10 equivalent minutes per
   100 m climbed (only when no measured load is provided).
@@ -37,17 +37,22 @@ points they were scored with at the time.)
 
 Judge every session relative to THAT ATHLETE's capacity IN THAT SPORT —
 like Zwift's relative difficulty score. A brutal ski hour and a brutal swim
-hour must score the same. This is what makes all nine sports
+hour must score the same. This is what makes all ten sports
 (skiing, running, strength, cycling, swimming, hiking, pilates, yoga,
-mobility) compete fairly on one board. Pilates/yoga anchors: gentle yoga ~0.5,
+mobility, climbing) compete fairly on one board. Pilates/yoga anchors: gentle yoga ~0.5,
 standard class ~0.7, power yoga / hard reformer ~0.9–1.0. Strength
 anchors (ratified Nov 1, 2026): heavy ≈1.2, moderate/accessory ≈0.8,
 light/mobility ≈0.5 — strength is priced on difficulty alone. MOBILITY
 (stretching / mobility work) is its own sport and is difficulty-CAPPED
 at 0.5 — the app rejects a mobility block above 0.5. It is deliberately
 near-zero points (10 min ≈ 5 pts): it rewards the habit, it can never be
-farmed. Hiking, pilates, yoga and mobility have no Personal Bests — they
-count as workouts only.
+farmed. ROCK CLIMBING (added Nov 30, 2026): log ONLY the minutes actually
+spent on the wall — belaying, resting between attempts and hanging out at
+the gym earn nothing. Use the watch's climbing ascent time when available;
+otherwise estimate about a third of the total gym session. Difficulty is
+CAPPED at 1.0: hard bouldering / lead climbing ≈1.0, easy top-rope mileage
+≈0.8. Hiking, pilates, yoga, mobility and climbing have no Personal Bests
+— they count as workouts only.
 
 Scale:
 - 0.5 – Recovery / technique. Easy 1500m swim, drills, mobility.
@@ -97,7 +102,7 @@ A) COACH BLOCK (preferred). Emit a JSON block and have the athlete paste it
 into the Log page's "Coach entry" box. Schema:
 
     {
-      "sport": "swimming",            // skiing | running | strength | cycling | swimming | hiking | pilates | yoga | mobility
+      "sport": "swimming",            // skiing | running | strength | cycling | swimming | hiking | pilates | yoga | mobility | climbing
       "date": "2026-10-18",           // YYYY-MM-DD
       "minutes": 65,                  // number > 0
       "distanceKm": 3.2,              // optional — decimals fine, e.g. 33.66
@@ -109,7 +114,7 @@ into the Log page's "Coach entry" box. Schema:
 
 Optional extras when you have the data (Strava exports, power meters):
 - "avgHr": average heart rate — feeds the Load metric (hrTSS). Never
-  prices strength, pilates, yoga or mobility (always estimated there).
+  prices strength, pilates, yoga, mobility or climbing (always estimated there).
 - "avgPowerW" / "npW": cycling power — feeds Load (TSS) and the PB board.
 - "relativeEffort": Strava's Relative Effort / suffer score — used as Load
   for cycling and swimming only; it NEVER prices running or skiing.
