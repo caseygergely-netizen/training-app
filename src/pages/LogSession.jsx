@@ -26,6 +26,7 @@ export default function LogSession() {
   const [minutes, setMinutes] = useState("");
   const [distanceKm, setDistanceKm] = useState("");
   const [elevationGainM, setElevationGainM] = useState("");
+  const [descentM, setDescentM] = useState("");
   const [details, setDetails] = useState("");
   const [notes, setNotes] = useState("");
   // Optional performance data (feeds the Load metric).
@@ -53,6 +54,7 @@ export default function LogSession() {
       setMinutes(String(parsed.minutes));
       setDistanceKm(parsed.distanceKm != null ? formatKm(parsed.distanceKm) : "");
       setElevationGainM(parsed.elevationGainM != null ? String(parsed.elevationGainM) : "");
+      setDescentM(parsed.descentM != null ? String(parsed.descentM) : "");
       setDetails(parsed.details || "");
       setNotes(parsed.notes || "");
       setAvgHr(parsed.avgHr != null ? String(parsed.avgHr) : "");
@@ -77,6 +79,12 @@ export default function LogSession() {
     const mins = Number(minutes);
     if (!(mins > 0)) {
       setError("Minutes must be a number greater than 0.");
+      return;
+    }
+    if (sport === "downhill" && !(Number(descentM) > 0)) {
+      setError(
+        "Downhill prices on vertical descent — enter the day's total descent in metres (your watch's ski profile records it)."
+      );
       return;
     }
 
@@ -104,6 +112,7 @@ export default function LogSession() {
         avgPowerW: num(avgPowerW),
         relativeEffort: num(relativeEffort),
         elevationGainM: num(elevationGainM),
+        descentM: num(descentM),
         sourceId: extractSourceId(details, sourceId) || undefined,
         bests: bests || undefined,
         // Difficulty comes from the coach block when present; otherwise the
@@ -131,6 +140,7 @@ export default function LogSession() {
             avgPowerW: avgPowerW === "" ? undefined : Number(avgPowerW),
             relativeEffort: relativeEffort === "" ? undefined : Number(relativeEffort),
             elevationGainM: elevationGainM === "" ? undefined : Number(elevationGainM),
+            descentM: descentM === "" ? undefined : Number(descentM),
           },
           athlete
         )
@@ -257,6 +267,26 @@ export default function LogSession() {
               <p className="small muted" style={{ marginTop: 4 }}>
                 Climbing counts toward the estimated Load (~10 min per
                 100 m) when no measured load is logged.
+              </p>
+            </div>
+          )}
+
+          {sport === "downhill" && (
+            <div className="field">
+              <label>Vertical descent (m, required)</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={descentM}
+                onChange={(e) => setDescentM(e.target.value)}
+                placeholder="6000"
+              />
+              <p className="small muted" style={{ marginTop: 4 }}>
+                Downhill prices on vertical: 10 pts per 1,000 m descended
+                × difficulty (0.8 groomers, 1.0 steep/mixed), counted
+                vertical capped at 10,000 m. Your watch's ski profile
+                records total descent automatically.
               </p>
             </div>
           )}

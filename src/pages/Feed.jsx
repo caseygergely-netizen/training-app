@@ -366,6 +366,7 @@ function SessionCard({ session, athleteName, isMine, athlete, ownerAthlete, open
             {prettyDate(session.date)} · {session.minutes} min
             {session.distanceKm != null ? ` · ${formatKm(session.distanceKm)} km` : ""}
             {session.elevationGainM ? ` · ⛰ ${session.elevationGainM} m gain` : ""}
+            {session.descentM ? ` · 🎿 ${session.descentM} m descent` : ""}
           </div>
         </div>
         <div style={{ textAlign: "right" }}>

@@ -124,6 +124,11 @@ export default function Dashboard() {
   for (const w of throne?.history || [])
     for (const a of w.winners)
       if (w.goldenByWinner?.[a.id]) goldenByWeek.add(`${w.weekStart}|${a.id}`);
+  // Comeback wins by week ("The King Has Not Fallen"), same markers.
+  const comebackByWeek = new Set();
+  for (const w of throne?.history || [])
+    for (const a of w.winners)
+      if (w.comebackByWinner?.[a.id]) comebackByWeek.add(`${w.weekStart}|${a.id}`);
   const hall = hallOfKings(sessions, athletes, asOf, flags);
   const cellar = hallOfCellar(sessions, athletes, asOf);
   const weekRows = taxedWeeklyStandings(sessions, athletes, weekStart, throne, spoon);
@@ -295,6 +300,9 @@ export default function Dashboard() {
                             {h.goldenAsterisk
                               ? " · ✳ GOLDEN ASTERISK: this crown was won on the spoon boost. Well deserved."
                               : ""}
+                            {h.comeback
+                              ? " · 👑 THE KING HAS NOT FALLEN: this reign includes a comeback win — declared dead mid-week, won anyway."
+                              : ""}
                           </div>
                         </>
                       }
@@ -378,13 +386,15 @@ export default function Dashboard() {
             {fallen.length > 0
               ? fallen.map((f) => (
                   <div className="fallen-banner" key={f.holder.athlete.id}>
-                    ⚰️ <strong>THE KING HAS FALLEN</strong> — {f.leader.name}{" "}
+                    👑 <strong>THE KING IS ON THE ROPES</strong> — {f.leader.name}{" "}
                     leads {f.holder.athlete.name} {f.leaderPoints}–
-                    {f.kingPoints}, and even a best-ever day ({f.bestDay}{" "}
-                    pts) on every one of the {f.daysLeft} remaining day
-                    {f.daysLeft === 1 ? "" : "s"} can't close the gap. The
-                    reign is mathematically dead — Monday's coronation is a
-                    formality.
+                    {f.kingPoints}, and closing the gap would take more
+                    than a best-ever day ({f.bestDay} pts) on every one of
+                    the {f.daysLeft} remaining day
+                    {f.daysLeft === 1 ? "" : "s"}. By the numbers the reign
+                    is gone — but numbers have been wrong before: win it
+                    from here and it's a comeback for the ages. 👑 The
+                    King Has Not Fallen, yet.
                   </div>
                 ))
               : bleeding && (
@@ -544,6 +554,13 @@ export default function Dashboard() {
                               ✳ includes a GOLDEN ASTERISK win
                             </>
                           ) : null}
+                          {r.comeback ? (
+                            <>
+                              <br />
+                              👑 includes a COMEBACK win — declared fallen,
+                              won anyway
+                            </>
+                          ) : null}
                         </div>
                       </div>
                     ))}
@@ -598,6 +615,9 @@ export default function Dashboard() {
                 const anyGolden = w.winners.some((a) =>
                   goldenByWeek.has(`${w.weekStart}|${a.id}`)
                 );
+                const anyComeback = w.winners.some((a) =>
+                  comebackByWeek.has(`${w.weekStart}|${a.id}`)
+                );
                 return (
                   <div className="hist-row" key={w.weekStart}>
                     <div>
@@ -615,12 +635,20 @@ export default function Dashboard() {
                           )
                           .join(" & ")}{" "}
                         won with {w.points} pts
-                        {!anyAsterisk && !anyGolden ? " · clean win ✨" : ""}
+                        {!anyAsterisk && !anyGolden && !anyComeback
+                          ? " · clean win ✨"
+                          : ""}
                       </div>
                       {anyGolden && (
                         <div className="small muted">
                           ✳ GOLDEN ASTERISK — that win rode the spoon
                           boost. Glorious. Tainted. Both.
+                        </div>
+                      )}
+                      {anyComeback && (
+                        <div className="small muted">
+                          👑 THE KING HAS NOT FALLEN — declared dead
+                          mid-week, came back and took it anyway.
                         </div>
                       )}
                       {anyAsterisk && (

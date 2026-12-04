@@ -15,7 +15,7 @@
 
 export const SPORTS = [
   "skiing", "running", "strength", "cycling", "swimming",
-  "hiking", "pilates", "yoga", "mobility", "climbing",
+  "hiking", "pilates", "yoga", "mobility", "climbing", "downhill",
 ];
 
 export const SPORT_META = {
@@ -29,6 +29,7 @@ export const SPORT_META = {
   yoga: { label: "Yoga", icon: "🕉️", color: "#c3a6e8" },
   mobility: { label: "Stretching / Mobility", icon: "🤸", color: "#63e6be" },
   climbing: { label: "Rock Climbing", icon: "🧗", color: "#e76f51" },
+  downhill: { label: "Downhill Ski / Board", icon: "🎿", color: "#4dabf7" },
 };
 
 /**
@@ -43,7 +44,7 @@ export const SPORT_META = {
 export const ESTIMATED_LOAD_SPORTS = ["strength", "pilates", "yoga", "mobility", "climbing"];
 
 /** Sports with no Personal Bests board (workouts count; records don't). */
-export const NO_RECORD_SPORTS = ["hiking", "pilates", "yoga", "mobility", "climbing"];
+export const NO_RECORD_SPORTS = ["hiking", "pilates", "yoga", "mobility", "climbing", "downhill"];
 
 export const MIN_DIFFICULTY = 0.5;
 export const MAX_DIFFICULTY = 2.0;
@@ -57,8 +58,11 @@ export const MAX_DIFFICULTY = 2.0;
  * time actually on the wall is logged as minutes — belaying and resting
  * between attempts earn nothing — and difficulty tops out at 1.0 for hard
  * bouldering / lead climbing (≈0.8 for easy top-rope mileage).
+ * Downhill is capped at 1.0 (Dec 3, 2026): 0.8 for a groomer day, 1.0
+ * for mixed / steep / bump terrain — and the sport prices on vertical
+ * descent (descentM), never on minutes, HR or Relative Effort.
  */
-export const SPORT_DIFFICULTY_CAPS = { mobility: 0.5, climbing: 1.0 };
+export const SPORT_DIFFICULTY_CAPS = { mobility: 0.5, climbing: 1.0, downhill: 1.0 };
 
 /* ---------------- date helpers (local "YYYY-MM-DD" strings) ---------------- */
 
@@ -534,6 +538,32 @@ function weeklyChain(sessions, athletes, asOf = todayStr(), flags = []) {
   const sessionById = new Map(sessions.map((s) => [s.id, s]));
   const reigns = {}; // athleteId -> consecutive weekly wins entering the week
   const streaks = {}; // athleteId -> consecutive last-place finishes entering the week
+  // Per-athlete daily point totals (stored points) and the league's
+  // best-ever single day as of any date — both feed the Comeback
+  // replay below, which re-runs each week day by day.
+  const dailyTotals = {}; // `${athleteId}|${date}` -> points
+  for (const s of sessions) {
+    const k = `${s.athleteId}|${s.date}`;
+    dailyTotals[k] = (dailyTotals[k] || 0) + (Number(s.points) || 0);
+  }
+  const cumBestDay = []; // [[date, best-ever day total up to that date]]
+  {
+    let best = 100; // same floor kingHasFallen uses
+    const dates = [...new Set(sessions.map((s) => s.date))].sort();
+    for (const d of dates) {
+      for (const a of athletes)
+        best = Math.max(best, dailyTotals[`${a.id}|${d}`] || 0);
+      cumBestDay.push([d, best]);
+    }
+  }
+  const bestDayUpTo = (d) => {
+    let b = 100;
+    for (const [date, v] of cumBestDay) {
+      if (date > d) break;
+      b = v;
+    }
+    return b;
+  };
   const weeks = [];
   for (let wk = firstMonday; wk < currentMonday; wk = addDays(wk, 7)) {
     const weekEnd = addDays(wk, 6);
@@ -566,6 +596,41 @@ function weeklyChain(sessions, athletes, asOf = todayStr(), flags = []) {
     }
     const winnerIds = new Set(winners.map((w) => w.athlete.id));
     const lastIds = new Set(lastPlace.map((w) => w.athlete.id));
+    // The Comeback — "The King Has Not Fallen" (Casey, Nov 28, 2026):
+    // a defending king (a winner of the previous week, i.e. a reign
+    // entering this week) who was FALLEN at some point Mon–Sat — past
+    // even the generous kingHasFallen bound, best-ever day × the full
+    // days left — but won the week anyway. The week is replayed day by
+    // day on stored points with this week's own tax/boost factors, so
+    // the award can never disagree with the banner that declared him
+    // dead. (A win nobody ever doubted is not a comeback.)
+    const comebackByWinner = {};
+    if (hasRace) {
+      const factorById = {};
+      for (const r of adjusted)
+        factorById[r.athlete.id] = (r.taxFactor || 1) * (r.boostFactor || 1);
+      for (const king of athletes) {
+        if (!((reigns[king.id] || 0) > 0)) continue; // not a defending king
+        let fallen = false;
+        for (let off = 0; off <= 5 && !fallen; off++) {
+          const d = addDays(wk, off);
+          const daysLeft = 6 - off;
+          const bestDay = bestDayUpTo(d);
+          let kingAdj = 0;
+          let leaderAdj = 0;
+          for (const a of athletes) {
+            let sum = 0;
+            for (let dd = wk; dd <= d; dd = addDays(dd, 1))
+              sum += dailyTotals[`${a.id}|${dd}`] || 0;
+            const adj = round1(sum * (factorById[a.id] || 1));
+            if (a.id === king.id) kingAdj = adj;
+            if (adj > leaderAdj) leaderAdj = adj;
+          }
+          if (leaderAdj > kingAdj + bestDay * daysLeft) fallen = true;
+        }
+        if (fallen && winnerIds.has(king.id)) comebackByWinner[king.id] = true;
+      }
+    }
     for (const a of athletes) {
       reigns[a.id] = winnerIds.has(a.id) ? (reigns[a.id] || 0) + 1 : 0;
       streaks[a.id] = lastIds.has(a.id) ? (streaks[a.id] || 0) + 1 : 0;
@@ -597,6 +662,7 @@ function weeklyChain(sessions, athletes, asOf = todayStr(), flags = []) {
       reignByWinner,
       spoonByAthlete,
       goldenByWinner,
+      comebackByWinner,
       hasRace,
     });
   }
@@ -623,6 +689,7 @@ export function throneHistory(sessions, athletes, asOf = todayStr(), flags = [])
       asteriskByWinner: w.asteriskByWinner,
       reignByWinner: w.reignByWinner,
       goldenByWinner: w.goldenByWinner,
+      comebackByWinner: w.comebackByWinner,
       // The week's adjusted standings (tax + boost applied) and its
       // last-place finishers with their streaks after that week.
       rows: w.rows,
@@ -752,6 +819,11 @@ export function currentThrone(sessions, athletes, asOf = todayStr(), flags = [])
       defenseWeek,
       taxFactor: throneTaxForReignWeek(defenseWeek),
       goldenAsterisk: !!latest.goldenByWinner?.[a.id],
+      // The current reign includes a Comeback win (declared fallen
+      // mid-week, won anyway) in any of its weeks.
+      comeback: history
+        .slice(0, reignWeeks)
+        .some((w) => w.comebackByWinner?.[a.id]),
     };
   });
   return { holders, weekStart: latest.weekStart, history };
@@ -776,6 +848,7 @@ export function hallOfKings(sessions, athletes, asOf = todayStr(), flags = []) {
         open[a.id].weeks += 1;
         open[a.id].toWeek = wk.weekStart;
         if (wk.goldenByWinner?.[a.id]) open[a.id].goldenAsterisk = true;
+        if (wk.comebackByWinner?.[a.id]) open[a.id].comeback = true;
       } else if (open[a.id]) {
         reigns.push(open[a.id]);
         delete open[a.id];
@@ -894,6 +967,7 @@ export function weeklyRecap(sessions, athletes, asOf = todayStr(), flags = []) {
       title: throneTitleForReign(latest.reignByWinner[a.id] || 1),
       asterisk: !!latest.asteriskByWinner[a.id],
       golden: !!latest.goldenByWinner?.[a.id],
+      comeback: !!latest.comebackByWinner?.[a.id],
     })),
     rawPoints: latest.rawPoints,
     taxedPoints: latest.taxedPoints,
@@ -1274,6 +1348,22 @@ export function computeLoad(session, athlete) {
 
   if (ESTIMATED_LOAD_SPORTS.includes(session?.sport)) {
     return { value: Math.round(minutes * difficulty), source: "est" };
+  }
+
+  // Downhill (resort skiing / snowboarding, adopted in the Corner
+  // Dec 1–3, 2026): priced on vertical descent, never on minutes, HR
+  // or Relative Effort — the lift does the climbing, so time and heart
+  // rate can't see the work. 10 pts per 1,000 m descended × difficulty;
+  // counted vertical caps at 10,000 m per session so a heli day can't
+  // buy a week. No descent recorded → no price: the coach block and
+  // the Log form both require descentM for this sport.
+  if (session?.sport === "downhill") {
+    const descent = Number(session.descentM) || 0;
+    if (!(descent > 0)) return { value: 0, source: "est" };
+    return {
+      value: Math.round((Math.min(descent, 10000) / 100) * difficulty),
+      source: "est",
+    };
   }
 
   const ftp = Number(session.ftpW ?? athlete?.ftpW) || 0;
@@ -1962,11 +2052,12 @@ export function computePBs(sessions, athlete) {
 /* ---------------- AI coach block (paste-into-/log JSON) ---------------- */
 
 const COACH_SCHEMA = {
-  sport: "one of: skiing | running | strength | cycling | swimming | hiking | pilates | yoga | mobility",
+  sport: "one of: skiing | running | strength | cycling | swimming | hiking | pilates | yoga | mobility | climbing | downhill",
   date: "YYYY-MM-DD",
   minutes: "number > 0",
   distanceKm: "number, optional — decimals welcome, e.g. 33.66",
   elevationGainM: "number, optional — total climbing in metres (hiking; feeds the estimated Load when no measured load exists)",
+  descentM: "number — total vertical descent in metres (downhill; REQUIRED for downhill — the sport prices on this, not on minutes)",
   details: "string, optional — sets / weights / swim set times",
   difficulty: "number 0.5–2.0, REQUIRED — set by the AI coach. Anchors: 1.0 = honest solid hour, 1.5 = hard intervals, 1.8+ = race-grade. Strength is priced on difficulty ONLY (HR / Relative Effort never re-price it): heavy ≈1.2, moderate/accessory ≈0.8, light/mobility ≈0.5 (ratified Nov 1, 2026). Pilates/yoga are estimate-priced the same way. MOBILITY (stretching / mobility work) is difficulty-CAPPED at 0.5 — the block is rejected above it; it is deliberately near-zero points (10 min ≈ 5 pts), approved Nov 20, 2026.",
   notes: "string, optional — how it felt, what the coach noticed",
@@ -1982,7 +2073,7 @@ const COACH_SCHEMA = {
   bests:
     "object — HARVEST ON EVERY POST (norm adopted Nov 2, 2026): whenever the activity data supports any best effort, the block MUST carry bests; the Personal Bests board fills ONLY from these objects, and there are no separate test entries (see 'bests shapes'). Runs: Strava's best efforts. Rides: power-curve mean-maxes. Swims: the splits, including the 400+200 pair that derives CSS pace. Strength: top sets (feeds the 1RM estimates). Never invent an effort the data does not support.",
   "scoring order (mirror this before flagging a score)":
-    "points = Load × handicap. Load order: estimated sports (strength / pilates / yoga / mobility) → minutes × difficulty; cycling with power + FTP → TSS; running / skiing NEVER price off Relative Effort (killed Nov 2, 2026) — hrTSS, else the estimate; then Relative Effort (cycling / swim only); then hrTSS; then minutes × difficulty (hiking adds elevation gain ÷ 10 as equivalent minutes). Duration discount on measured loads only: running past 120 min ×0.6, skiing past 180 min ×0.6, swimming past 120 min ×0.7; cycling is never discounted. Mobility difficulty is capped at 0.5 (prices at minutes × 0.5, ~5 pts per 10 min).",
+    "points = Load × handicap. Load order: estimated sports (strength / pilates / yoga / mobility / climbing) → minutes × difficulty; downhill → vertical descent only: min(descentM, 10000) ÷ 100 × difficulty (10 pts per 1,000 m; 0.8 groomers, 1.0 steep/mixed, capped at 1.0; descentM REQUIRED); cycling with power + FTP → TSS; running / skiing NEVER price off Relative Effort (killed Nov 2, 2026) — hrTSS, else the estimate; then Relative Effort (cycling / swim only); then hrTSS; then minutes × difficulty (hiking adds elevation gain ÷ 10 as equivalent minutes). Duration discount on measured loads only: running past 120 min ×0.6, skiing past 180 min ×0.6, swimming past 120 min ×0.7; cycling is never discounted. Mobility difficulty is capped at 0.5 (prices at minutes × 0.5, ~5 pts per 10 min).",
   "bests shapes": {
     "cycling power (watts, mean-max for the duration)":
       "{ power60minW, power20minW, power5minW, power1minW, power5sW } — any subset",
@@ -2124,6 +2215,12 @@ export function parseCoachBlock(text) {
     problems.push("distanceKm must be a number ≥ 0");
   if (obj.elevationGainM != null && !(Number(obj.elevationGainM) >= 0))
     problems.push("elevationGainM must be a number ≥ 0");
+  if (obj.descentM != null && !(Number(obj.descentM) >= 0))
+    problems.push("descentM must be a number ≥ 0");
+  if (obj.sport === "downhill" && !(Number(obj.descentM) > 0))
+    problems.push(
+      "downhill sessions require descentM (total vertical descent in metres) — the sport prices on vertical, not minutes"
+    );
 
   // Optional performance data (Strava exports, power meters, HR straps).
   const perf = {};
@@ -2172,6 +2269,7 @@ export function parseCoachBlock(text) {
     minutes: Number(obj.minutes),
     distanceKm: obj.distanceKm != null ? round2(obj.distanceKm) : null,
     elevationGainM: obj.elevationGainM != null ? Math.round(Number(obj.elevationGainM)) : null,
+    descentM: obj.descentM != null ? Math.round(Number(obj.descentM)) : null,
     details: String(obj.details || ""),
     difficulty: clampDifficultyForSport(diff, obj.sport),
     difficultyBy: "ai",

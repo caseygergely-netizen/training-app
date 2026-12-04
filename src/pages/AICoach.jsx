@@ -21,7 +21,10 @@ score difficulty, how to manage the handicap, and how to read the board.
   EXCEPTIONS: strength, pilates, yoga, mobility and climbing are ALWAYS estimated — heart
   rate cannot see muscular load, so HR / Relative Effort never price
   them. Hiking's estimate adds elevation: ~10 equivalent minutes per
-  100 m climbed (only when no measured load is provided).
+  100 m climbed (only when no measured load is provided). DOWNHILL
+  (resort ski / snowboard, added Dec 3, 2026) prices on vertical
+  descent only: min(descentM, 10000) ÷ 100 × difficulty — 10 pts per
+  1,000 m descended. Minutes, HR and Relative Effort never price it.
 - difficulty: 0.5 (easy) to 2.0 (brutal). YOU set this per session — see §2.
   It drives the estimated Load, so for unmeasured sports it IS the score.
 - handicap: the athlete's current multiplier (0.7–1.5 typical). See §3.
@@ -37,9 +40,9 @@ points they were scored with at the time.)
 
 Judge every session relative to THAT ATHLETE's capacity IN THAT SPORT —
 like Zwift's relative difficulty score. A brutal ski hour and a brutal swim
-hour must score the same. This is what makes all ten sports
+hour must score the same. This is what makes all eleven sports
 (skiing, running, strength, cycling, swimming, hiking, pilates, yoga,
-mobility, climbing) compete fairly on one board. Pilates/yoga anchors: gentle yoga ~0.5,
+mobility, climbing, downhill) compete fairly on one board. Pilates/yoga anchors: gentle yoga ~0.5,
 standard class ~0.7, power yoga / hard reformer ~0.9–1.0. Strength
 anchors (ratified Nov 1, 2026): heavy ≈1.2, moderate/accessory ≈0.8,
 light/mobility ≈0.5 — strength is priced on difficulty alone. MOBILITY
@@ -51,8 +54,17 @@ spent on the wall — belaying, resting between attempts and hanging out at
 the gym earn nothing. Use the watch's climbing ascent time when available;
 otherwise estimate about a third of the total gym session. Difficulty is
 CAPPED at 1.0: hard bouldering / lead climbing ≈1.0, easy top-rope mileage
-≈0.8. Hiking, pilates, yoga, mobility and climbing have no Personal Bests
-— they count as workouts only.
+≈0.8. DOWNHILL SKI / BOARD (added Dec 3, 2026): the block MUST carry
+descentM — the day's total vertical descent in metres, which Garmin's
+ski profile and Strava alpine activities record automatically. The
+sport prices on descent alone: 10 pts per 1,000 m × difficulty, counted
+vertical capped at 10,000 m per session. Difficulty is CAPPED at 1.0:
+a groomer day ≈0.8, mixed / steep / bump terrain ≈1.0. Minutes are
+still logged (hill time, for the record) but never price the session,
+and neither do HR or Relative Effort — the lift does the climbing.
+Uphill touring is NOT downhill: it stays with skiing / hiking.
+Hiking, pilates, yoga, mobility, climbing and downhill have no Personal
+Bests — they count as workouts only.
 
 Scale:
 - 0.5 – Recovery / technique. Easy 1500m swim, drills, mobility.
@@ -102,11 +114,12 @@ A) COACH BLOCK (preferred). Emit a JSON block and have the athlete paste it
 into the Log page's "Coach entry" box. Schema:
 
     {
-      "sport": "swimming",            // skiing | running | strength | cycling | swimming | hiking | pilates | yoga | mobility | climbing
+      "sport": "swimming",            // skiing | running | strength | cycling | swimming | hiking | pilates | yoga | mobility | climbing | downhill
       "date": "2026-10-18",           // YYYY-MM-DD
       "minutes": 65,                  // number > 0
       "distanceKm": 3.2,              // optional — decimals fine, e.g. 33.66
       "elevationGainM": 600,          // optional — hiking climbing, metres
+      "descentM": 6000,               // downhill only — total vertical descent, metres (REQUIRED for downhill)
       "details": "400 warmup, 8x50 fly @1:10, 4x100 IM, 400 cooldown",
       "difficulty": 1.8,              // REQUIRED, 0.5–2.0, set by you
       "notes": "Held technique through rep 6, died on 7-8"   // optional

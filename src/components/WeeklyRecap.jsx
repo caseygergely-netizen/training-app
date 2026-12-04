@@ -47,6 +47,14 @@ export default function WeeklyRecap({ recap, onClose, achievements = [] }) {
                 ignore — exactly as it should be.
               </div>
             )}
+            {winner.comeback && (
+              <div className="fallen-banner" style={{ marginTop: 10 }}>
+                👑 <strong>THE KING HAS NOT FALLEN</strong> 👑 — mid-week
+                the banner had him on the ropes, past even a best-ever
+                day on every remaining day. The reign was declared gone.
+                He won the week anyway. Long live the King.
+              </div>
+            )}
             <div className="small muted">
               Won with {recap.taxedPoints} pts
               {recap.rawPoints !== recap.taxedPoints
@@ -55,9 +63,11 @@ export default function WeeklyRecap({ recap, onClose, achievements = [] }) {
               .
               {winner.golden
                 ? " The boost giveth, and the asterisk recordeth forever."
-                : winner.asterisk
-                  ? " * A session counting toward the win was flagged — they won, but did they really win?"
-                  : " A clean win ✨ — no flags on the sessions that counted."}
+                : winner.comeback
+                  ? " Declared fallen mid-week — and the crown stayed exactly where it was."
+                  : winner.asterisk
+                    ? " * A session counting toward the win was flagged — they won, but did they really win?"
+                    : " A clean win ✨ — no flags on the sessions that counted."}
             </div>
           </>
         )}
