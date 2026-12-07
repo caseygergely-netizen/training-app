@@ -15,7 +15,7 @@
 
 export const SPORTS = [
   "skiing", "running", "strength", "cycling", "swimming",
-  "hiking", "pilates", "yoga", "mobility", "climbing", "downhill",
+  "hiking", "pilates", "yoga", "climbing", "downhill",
 ];
 
 export const SPORT_META = {
@@ -39,7 +39,10 @@ export const SPORT_META = {
  * must never re-price them. Ratified in the Coaches' Corner, Nov 1, 2026
  * (strength), extended to pilates/yoga when those sports were added, and to
  * climbing on Nov 30, 2026 (grip / isometric load is likewise HR-invisible).
- * These sports also carry no Personal Bests records.
+ * These sports also carry no Personal Bests records. "mobility" stays
+ * listed here (and in NO_RECORD_SPORTS) only so legacy sessions still
+ * price on recompute — no new mobility session can be logged since
+ * Dec 7, 2026, when stretching was removed from scoring.
  */
 export const ESTIMATED_LOAD_SPORTS = ["strength", "pilates", "yoga", "mobility", "climbing"];
 
@@ -52,9 +55,11 @@ export const MAX_DIFFICULTY = 2.0;
 /**
  * Per-sport difficulty caps (league rules, applied at pricing time so no
  * entry path — coach block, manual log, Feed re-rate — can exceed them).
- * Mobility is deliberately near-zero points (10 min ≈ 5 pts): it rewards
- * the habit without being farmable. Approved in the Corner and green-lit
- * by Casey, Nov 20, 2026. Climbing is capped at 1.0 (Nov 30, 2026): only
+ * Mobility was REMOVED from scoring Dec 7, 2026 (Corner: stretching is
+ * maintenance, not training load) — it is no longer in SPORTS, so no new
+ * mobility session can be logged; the 0.5 cap stays here so legacy
+ * sessions still price on recompute and keep their stored points.
+ * Climbing is capped at 1.0 (Nov 30, 2026): only
  * time actually on the wall is logged as minutes — belaying and resting
  * between attempts earn nothing — and difficulty tops out at 1.0 for hard
  * bouldering / lead climbing (≈0.8 for easy top-rope mileage).
@@ -170,6 +175,26 @@ export function clampDifficultyForSport(d, sport) {
 /** The difficulty a session actually prices at (sport cap applied). */
 export function effectiveDifficulty(session) {
   return clampDifficultyForSport(session?.difficulty ?? 1.0, session?.sport);
+}
+
+/**
+ * Evidence rule (Coaches' Corner, Dec 7, 2026 — Casey: three of four
+ * coaches is good enough, no waiting on Gabrielle): a difficulty above
+ * the evidence line needs logged evidence in the details — top-set load
+ * + RIR for strength, paces for swim/run/ski quality. Without it the
+ * difficulty caps down: strength above 0.8 → 0.8, swim/run/ski above
+ * 1.0 → 1.0. Forward-only: applied at write time (coach block, log,
+ * re-rate, edit). Stored points never rewrite, and computeLoad never
+ * clamps — so a legacy session's expected Load still prices off its
+ * stored difficulty and the flag scan can't re-litigate history.
+ */
+export function evidenceCappedDifficulty(difficulty, sport, details) {
+  const d = clampDifficultyForSport(difficulty, sport);
+  if (String(details || "").trim().length > 0) return d;
+  if (sport === "strength") return Math.min(d, 0.8);
+  if (sport === "swimming" || sport === "running" || sport === "skiing")
+    return Math.min(d, 1.0);
+  return d;
 }
 
 /**
@@ -434,7 +459,9 @@ export function weeklyWinners(sessions, athletes, asOf = todayStr(), flags = [])
  * A holder who has won L straight weeks enters the next week defending
  * reign week L+1, and that week's race points are multiplied by:
  *   reign week 1 ×1.00 · week 2 ×0.95 · week 3 ×0.90 · week 4 ×0.85 ·
- *   week 5+ ×0.80 (floor).
+ *   week 5 ×0.80 · week 6 ×0.75… — NO FLOOR (Corner, Dec 7, 2026):
+ *   the tax keeps stepping down 0.05 per defence for as long as the
+ *   reign lasts. A long reign should get genuinely hard.
  * (Reign week 1 is the crowning week itself: nobody is taxed before
  * they hold the throne, so a reign always starts untaxed.)
  *
@@ -459,14 +486,13 @@ export const THRONE_TITLES = [
   "The Legend",
 ];
 
-/** Dynasty tax factor for a given reign week (1-based). */
+/** Dynasty tax factor for a given reign week (1-based). No floor
+ *  (Corner, Dec 7, 2026): the tax keeps stepping down 0.05 per defence
+ *  week — 0.95, 0.90, 0.85, 0.80, 0.75… — for as long as the reign lasts. */
 export function throneTaxForReignWeek(reignWeek) {
   const w = Number(reignWeek) || 1;
   if (w <= 1) return 1.0;
-  if (w === 2) return 0.95;
-  if (w === 3) return 0.9;
-  if (w === 4) return 0.85;
-  return 0.8;
+  return Math.round((1 - 0.05 * (w - 1)) * 100) / 100;
 }
 
 /** Throne title for a reign of `reignWeeks` completed weeks (0 → null). */
@@ -486,11 +512,13 @@ export function throneTitleForReign(reignWeeks) {
  *
  * The spoon carries a catch-up BOOST on weekly-race points, the mirror
  * of the dynasty tax — but it is GATED (Casey's ruling, Nov 16, 2026):
- * one last-place week earns the spoon and nothing else. The ×1.10
+ * one last-place week earns the spoon and nothing else. The boost
  * switches on for a week only when the athlete finished last in BOTH
- * of the two immediately preceding completed weeks; it then stays on
- * while the last-place streak continues and switches off the first
- * week they don't finish last. Weekly race only, never stacked with
+ * of the two immediately preceding completed weeks, at ×1.10 — and then
+ * it ESCALATES +0.05 a week, no cap (Corner, Dec 7, 2026): streak 3
+ * → ×1.15, streak 4 → ×1.20… It stays on while the last-place streak
+ * continues and switches off the first week they don't finish last.
+ * Weekly race only, never stacked with
  * anything (the holder's own tax, if they somehow also held the
  * Throne recently, is a separate multiplier on the same product —
  * in practice the two never meet). Last place is judged on the same
@@ -501,7 +529,6 @@ export function throneTitleForReign(reignWeeks) {
  * in has no last place and breaks every streak, exactly as it breaks
  * every reign.
  */
-export const SPOON_BOOST_FACTOR = 1.1;
 export const SPOON_BOOST_GATE = 2; // consecutive last-place weeks to arm the boost
 export const SPOON_TITLES = [
   "The Spoon",
@@ -509,6 +536,15 @@ export const SPOON_TITLES = [
   "The Cellar Dweller",
   "The Golden Spoon",
 ];
+
+/** Spoon boost factor for a last-place streak of `streak` weeks:
+ *  gated at 2 (below that the spoon pays nothing), then +0.05 a week,
+ *  no cap — streak 2 → ×1.10, 3 → ×1.15, 4 → ×1.20… */
+export function spoonBoostForStreak(streak) {
+  const n = Number(streak) || 0;
+  if (n < SPOON_BOOST_GATE) return 1.0;
+  return Math.round((1 + 0.05 * n) * 100) / 100;
+}
 
 /** Spoon shame title for a last-place streak of `streak` weeks (0 → null). */
 export function spoonTitleForStreak(streak) {
@@ -572,7 +608,7 @@ function weeklyChain(sessions, athletes, asOf = todayStr(), flags = []) {
       const reign = reigns[r.athlete.id] || 0;
       const taxFactor = reign > 0 ? throneTaxForReignWeek(reign + 1) : 1.0;
       const streak = streaks[r.athlete.id] || 0;
-      const boostFactor = streak >= SPOON_BOOST_GATE ? SPOON_BOOST_FACTOR : 1.0;
+      const boostFactor = spoonBoostForStreak(streak);
       return {
         athlete: r.athlete,
         raw: r.points,
@@ -644,7 +680,7 @@ function weeklyChain(sessions, athletes, asOf = todayStr(), flags = []) {
       );
       reignByWinner[w.athlete.id] = reigns[w.athlete.id];
       // The Golden Asterisk (Casey, Nov 18, 2026): a winner whose
-      // spoon boost was live that week won WITH the ×1.10 — a
+      // spoon boost was live that week won WITH the boost — a
       // well-deserved asterisk, played for pure comedy.
       goldenByWinner[w.athlete.id] = (w.boostFactor || 1) > 1;
     }
@@ -749,7 +785,7 @@ export function currentSpoon(sessions, athletes, asOf = todayStr()) {
         streak,
         title: spoonTitleForStreak(streak),
         boostActive,
-        boostFactor: boostActive ? SPOON_BOOST_FACTOR : 1.0,
+        boostFactor: boostActive ? spoonBoostForStreak(streak) : 1.0,
       });
     }
   }
@@ -1294,7 +1330,8 @@ export function hypeBadges(sessions, athletes, asOf = todayStr()) {
 /**
  * Training load for a session (TSS-style, ~ comparable to Strava's
  * Relative Effort scale). Priority:
- *  0. Estimated-load sports (strength / pilates / yoga / mobility): ALWAYS the
+ *  0. Estimated-load sports (strength / pilates / yoga / climbing;
+ *     mobility is legacy-only since Dec 7, 2026): ALWAYS the
  *     estimate — HR-derived numbers can't see muscular load and must
  *     never re-price these sessions (Corner decision, Nov 1, 2026).
  *  1. Cycling with power: TSS = hours × (NP or avg power / FTP)² × 100.
@@ -2052,14 +2089,14 @@ export function computePBs(sessions, athlete) {
 /* ---------------- AI coach block (paste-into-/log JSON) ---------------- */
 
 const COACH_SCHEMA = {
-  sport: "one of: skiing | running | strength | cycling | swimming | hiking | pilates | yoga | mobility | climbing | downhill",
+  sport: "one of: skiing | running | strength | cycling | swimming | hiking | pilates | yoga | climbing | downhill",
   date: "YYYY-MM-DD",
   minutes: "number > 0",
   distanceKm: "number, optional — decimals welcome, e.g. 33.66",
   elevationGainM: "number, optional — total climbing in metres (hiking; feeds the estimated Load when no measured load exists)",
   descentM: "number — total vertical descent in metres (downhill; REQUIRED for downhill — the sport prices on this, not on minutes)",
   details: "string, optional — sets / weights / swim set times",
-  difficulty: "number 0.5–2.0, REQUIRED — set by the AI coach. Anchors: 1.0 = honest solid hour, 1.5 = hard intervals, 1.8+ = race-grade. Strength is priced on difficulty ONLY (HR / Relative Effort never re-price it): heavy ≈1.2, moderate/accessory ≈0.8, light/mobility ≈0.5 (ratified Nov 1, 2026). Pilates/yoga are estimate-priced the same way. MOBILITY (stretching / mobility work) is difficulty-CAPPED at 0.5 — the block is rejected above it; it is deliberately near-zero points (10 min ≈ 5 pts), approved Nov 20, 2026.",
+  difficulty: "number 0.5–2.0, REQUIRED — set by the AI coach. Anchors: 1.0 = honest solid hour, 1.5 = hard intervals, 1.8+ = race-grade. Strength is priced on difficulty ONLY (HR / Relative Effort never re-price it): heavy ≈1.2, moderate/accessory ≈0.8, light ≈0.5 (ratified Nov 1, 2026). Pilates/yoga are estimate-priced the same way. EVIDENCE RULE (Dec 7, 2026): difficulty above the evidence line needs logged evidence in the details or it caps down — strength above 0.8 → 0.8 without a logged top set + RIR; swim/run/ski above 1.0 → 1.0 without logged paces. HEADROOM (Dec 7, 2026): swim/run/ski threshold and race-pace main sets may price up to 1.5 with paces logged; aerobic work stays at 1.0 or below; cycling is power-priced and untouched. MOBILITY (stretching) was REMOVED from scoring Dec 7, 2026 — new stretching/mobility sessions are rejected; structured mobility with real load belongs under strength, with evidence. Legacy mobility sessions keep their stored points.",
   notes: "string, optional — how it felt, what the coach noticed",
   avgHr: "number, optional — average heart rate (feeds the Load metric)",
   avgPowerW: "number, optional — average power in watts (cycling)",
@@ -2073,7 +2110,7 @@ const COACH_SCHEMA = {
   bests:
     "object — HARVEST ON EVERY POST (norm adopted Nov 2, 2026): whenever the activity data supports any best effort, the block MUST carry bests; the Personal Bests board fills ONLY from these objects, and there are no separate test entries (see 'bests shapes'). Runs: Strava's best efforts. Rides: power-curve mean-maxes. Swims: the splits, including the 400+200 pair that derives CSS pace. Strength: top sets (feeds the 1RM estimates). Never invent an effort the data does not support.",
   "scoring order (mirror this before flagging a score)":
-    "points = Load × handicap. Load order: estimated sports (strength / pilates / yoga / mobility / climbing) → minutes × difficulty; downhill → vertical descent only: min(descentM, 10000) ÷ 100 × difficulty (10 pts per 1,000 m; 0.8 groomers, 1.0 steep/mixed, capped at 1.0; descentM REQUIRED); cycling with power + FTP → TSS; running / skiing NEVER price off Relative Effort (killed Nov 2, 2026) — hrTSS, else the estimate; then Relative Effort (cycling / swim only); then hrTSS; then minutes × difficulty (hiking adds elevation gain ÷ 10 as equivalent minutes). Duration discount on measured loads only: running past 120 min ×0.6, skiing past 180 min ×0.6, swimming past 120 min ×0.7; cycling is never discounted. Mobility difficulty is capped at 0.5 (prices at minutes × 0.5, ~5 pts per 10 min).",
+    "points = Load × handicap. Load order: estimated sports (strength / pilates / yoga / climbing) → minutes × difficulty; downhill → vertical descent only: min(descentM, 10000) ÷ 100 × difficulty (10 pts per 1,000 m; 0.8 groomers, 1.0 steep/mixed, capped at 1.0; descentM REQUIRED); cycling with power + FTP → TSS; running / skiing NEVER price off Relative Effort (killed Nov 2, 2026) — hrTSS, else the estimate; then Relative Effort (cycling / swim only); then hrTSS; then minutes × difficulty (hiking adds elevation gain ÷ 10 as equivalent minutes). Duration discount on measured loads only: running past 120 min ×0.6, skiing past 180 min ×0.6, swimming past 120 min ×0.7; cycling is never discounted. Mobility (stretching) no longer scores — new sessions are rejected (Dec 7, 2026).",
   "bests shapes": {
     "cycling power (watts, mean-max for the duration)":
       "{ power60minW, power20minW, power5minW, power1minW, power5sW } — any subset",
@@ -2209,7 +2246,7 @@ export function parseCoachBlock(text) {
   const sportCap = SPORT_DIFFICULTY_CAPS[obj.sport];
   if (sportCap != null && !Number.isNaN(diff) && diff > sportCap)
     problems.push(
-      `difficulty for ${obj.sport} is capped at ${sportCap} (league rule: mobility is deliberately near-zero points — it prices at minutes × ${sportCap} no matter what)`
+      `difficulty for ${obj.sport} is capped at ${sportCap} (league rule)`
     );
   if (obj.distanceKm != null && !(Number(obj.distanceKm) >= 0))
     problems.push("distanceKm must be a number ≥ 0");
@@ -2271,7 +2308,7 @@ export function parseCoachBlock(text) {
     elevationGainM: obj.elevationGainM != null ? Math.round(Number(obj.elevationGainM)) : null,
     descentM: obj.descentM != null ? Math.round(Number(obj.descentM)) : null,
     details: String(obj.details || ""),
-    difficulty: clampDifficultyForSport(diff, obj.sport),
+    difficulty: evidenceCappedDifficulty(diff, obj.sport, obj.details),
     difficultyBy: "ai",
     notes: String(obj.notes || ""),
     sourceId: extractSourceId(String(obj.details || ""), obj.sourceId),

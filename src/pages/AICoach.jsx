@@ -217,7 +217,9 @@ your difficulty score. Consistent judgment beats precision.
   week 2 "The Undisputed", week 3 "The Dynasty", week 4+ "The Legend".
   A reigning holder pays a DYNASTY TAX on their weekly-race points
   only: defending reign week 2 counts ×0.95, week 3 ×0.90, week 4
-  ×0.85, week 5+ ×0.80 (the crowning week itself is untaxed). Weekly
+  ×0.85, week 5 ×0.80, week 6 ×0.75… — NO FLOOR (Dec 7, 2026): the tax
+  keeps stepping down 0.05 per defence for as long as the reign lasts
+  (the crowning week itself is untaxed). Weekly
   winners are decided on TAXED points — when you sanity-check a weekly
   result, apply the defender's tax before calling the winner. Session
   points, the rolling 14-day board and the season race are NEVER
@@ -233,7 +235,9 @@ your difficulty score. Consistent judgment beats precision.
   TWO consecutive last-place finishes: one last-place week earns the
   spoon and nothing else; finishing last in BOTH of the two
   immediately preceding completed weeks arms a ×1.10 multiplier on
-  that athlete's weekly-race points for the week that follows. The
+  that athlete's weekly-race points for the week that follows — and
+  the boost then ESCALATES +0.05 a week with no cap (Dec 7, 2026):
+  a 3-week streak climbs at ×1.15, 4 weeks at ×1.20, and so on. The
   boost stays on while the last-place streak continues and switches
   off the first week they don't finish last. Last place is judged on
   the same taxed/boosted standings that decide the winner, and
@@ -243,7 +247,7 @@ your difficulty score. Consistent judgment beats precision.
   the tax, the boost touches weekly-race points only: session
   points, the rolling board and the season race are never boosted,
   and no stored points ever change. The Dashboard shows the boost
-  openly on the holder's lane and in the Spoon strip at the top of
+  openly on the holder's lane and in the Spoon hero at the top of
   the board; past spoon reigns are no longer displayed.
 - Feed: session summaries, newest first; tap for full details. Each session
   shows its Load next to its points. Tapping a session also opens its

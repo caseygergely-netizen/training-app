@@ -373,41 +373,63 @@ export default function Dashboard() {
               )}
             <p className="small muted" style={{ marginTop: 10 }}>
               Win the week, take the Throne: reigns earn titles and a
-              dynasty tax up to ×0.80. Two straight last-place finishes
-              arm the Spoon's ×1.10 boost.
+              dynasty tax that keeps stepping down — no floor. Two
+              straight last-place finishes arm the Spoon's boost:
+              ×1.10, then +0.05 a week, no cap.
             </p>
           </div>
 
           {/* ——— 1b · The Spoon, on display (Casey, Dec 7, 2026) ——— */}
-          {/* The weekly spoon only: the current holder, at the top
-              of the board. Old spoon reigns are gone from the
-              Dashboard — no Cellar history any more. No unveilWatch
-              here: the strip shares the remembered-tier key with
-              the Throne hero, and watching it would fire the ribbon
-              every time the two surfaces disagreed (Nov 18, 2026). */}
+          {/* The weekly spoon only, at hero scale like the Throne
+              and the Trophy: a big clear picture of the shame.
+              Old spoon reigns are gone from the Dashboard — no
+              Cellar history any more. No unveilWatch here: the
+              hero shares the remembered-tier key with the Throne
+              hero, and watching it would fire the ribbon every time
+              the two surfaces disagreed (Nov 18, 2026). */}
           {spoon.holders.length > 0 && (
-            <div className="card" style={{ marginTop: 12, borderColor: "#54627f" }}>
-              <h3 style={{ margin: 0 }}>🥄 The Spoon — this week</h3>
-              <div className="hall" style={{ marginTop: 8 }}>
-                {spoon.holders.map((h) => (
-                  <div className="hall-king cellar current" key={h.athlete.id}>
-                    {sadStatueUrlFor(h.athlete) ? (
-                      <Statue athlete={h.athlete} variant="hall" spoonStreak={h.streak} />
-                    ) : (
-                      <Avatar athlete={h.athlete} size={44} />
-                    )}
-                    <div className="hk-name">{h.athlete.name}</div>
-                    <div className="hk-meta">
-                      {h.streak}-week streak
-                      <br />
-                      {h.title}
-                      <br />
-                      {h.boostActive
-                        ? `🥄 ×${h.boostFactor.toFixed(2)} boost ARMED`
-                        : "🥄 serving now"}
+            <div className="card throne-card" style={{ marginTop: 12, borderColor: "#54627f" }}>
+              <div className="hero-pedestals">
+                {spoon.holders.map((h) =>
+                  sadStatueUrlFor(h.athlete) ? (
+                    <Statue
+                      key={h.athlete.id}
+                      athlete={h.athlete}
+                      variant="hero"
+                      spoonStreak={h.streak}
+                      overlay={
+                        <>
+                          <div className="throne-name">🥄 {h.athlete.name}</div>
+                          <div className="throne-title">
+                            {h.title} · {h.streak}-week streak
+                          </div>
+                          <div className="small" style={{ color: "#d8deea" }}>
+                            Serving the spoon this week
+                            {h.boostActive
+                              ? ` — climbing out at ×${h.boostFactor.toFixed(2)} (spoon boost, +0.05 a week, no cap)`
+                              : " — two straight lasts arm the boost"}
+                          </div>
+                        </>
+                      }
+                    />
+                  ) : (
+                    <div className="throne-holder" key={h.athlete.id}>
+                      <Avatar athlete={h.athlete} size={84} />
+                      <div>
+                        <div className="throne-name">🥄 {h.athlete.name}</div>
+                        <div className="throne-title">
+                          {h.title} · {h.streak}-week streak
+                        </div>
+                        <div className="small muted" style={{ marginTop: 4 }}>
+                          Serving the spoon this week
+                          {h.boostActive
+                            ? ` — climbing out at ×${h.boostFactor.toFixed(2)}`
+                            : ""}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                )}
               </div>
             </div>
           )}
@@ -467,10 +489,10 @@ export default function Dashboard() {
               {spoon.holders.some((h) => h.boostActive)
                 ? ` · ${spoon.holders
                     .filter((h) => h.boostActive)
-                    .map((h) => h.athlete.name)
+                    .map((h) => `${h.athlete.name} ×${h.boostFactor.toFixed(2)}`)
                     .join(" & ")} climb${
                     spoon.holders.filter((h) => h.boostActive).length === 1 ? "s" : ""
-                  } with the spoon boost at ×1.10`
+                  } with the spoon boost`
                 : ""}{" "}
               {weekStart >= REST_RULES_FROM
                 ? "Best 6 of 7 days count — a rest day is free. "
@@ -487,7 +509,7 @@ export default function Dashboard() {
                       .map(
                         (h) =>
                           `${h.athlete.name} holds the spoon at a ${h.streak}-week streak${
-                            h.boostActive ? " — ×1.10 boost ARMED" : ""
+                            h.boostActive ? ` — ×${h.boostFactor.toFixed(2)} boost ARMED` : ""
                           }`
                       )
                       .join(" · ")}`

@@ -31,7 +31,7 @@ import {
   browserLocalPersistence,
 } from "firebase/auth";
 import { buildSeedData } from "./seed";
-import { clampDifficultyForSport, cleanBests, handicapAt, pointsForSession, todayStr } from "./points";
+import { clampDifficultyForSport, cleanBests, evidenceCappedDifficulty, handicapAt, pointsForSession, todayStr } from "./points";
 
 /* ---------------- hooks ---------------- */
 
@@ -188,8 +188,15 @@ export function signOutAthlete() {
  * flagged difficultyBy='manual-default' for coach review.
  */
 export async function logSession(athlete, fields) {
-  const difficulty =
+  // Evidence rule (Dec 7, 2026): a difficulty above the evidence line
+  // needs logged evidence in the details, or it caps down at write time.
+  const rawDifficulty =
     fields.difficultyBy === "ai" ? fields.difficulty : 1.0;
+  const difficulty = evidenceCappedDifficulty(
+    rawDifficulty,
+    fields.sport,
+    fields.details || ""
+  );
   const handicap = handicapAt(athlete, fields.date);
 
   const docData = {
@@ -233,7 +240,9 @@ export async function logSession(athlete, fields) {
 
 /** AI coach (via the athlete) updates a session's difficulty after review. */
 export async function setSessionDifficulty(session, difficulty, athlete, by = "ai") {
-  difficulty = clampDifficultyForSport(difficulty, session.sport);
+  // A re-rate IS a difficulty change, so the evidence rule applies
+  // against the session's stored details (Dec 7, 2026).
+  difficulty = evidenceCappedDifficulty(difficulty, session.sport, session.details || "");
   const handicap = handicapAt(athlete, session.date);
   // Points come from Load; a difficulty change only moves sessions whose
   // load is the difficulty-based estimate.
@@ -279,7 +288,16 @@ export async function deleteSession(session) {
  */
 export async function updateSession(session, fields, athlete) {
   const minutes = Number(fields.minutes);
-  const difficulty = clampDifficultyForSport(fields.difficulty, session.sport);
+  // Evidence rule (Dec 7, 2026) applies only when the edit actually
+  // changes the difficulty number — an innocent save (notes, bests,
+  // typo fix) must not re-price a grandfathered session. The merged
+  // details decide the evidence: adding the logged loads/paces IS how
+  // a rating earns its full value back.
+  const mergedDetails = fields.details !== undefined ? fields.details : session.details;
+  const difficultyChanged = Number(fields.difficulty) !== Number(session.difficulty);
+  const difficulty = difficultyChanged
+    ? evidenceCappedDifficulty(fields.difficulty, session.sport, mergedDetails)
+    : clampDifficultyForSport(session.difficulty, session.sport);
   // Re-price guard (Nov 4, 2026): stored points never rewrite. Recompute
   // ONLY when a scoring input actually changed — a save that touches only
   // details / notes / distance / bests must not silently re-price a

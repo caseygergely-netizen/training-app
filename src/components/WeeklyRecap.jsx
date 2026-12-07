@@ -42,7 +42,7 @@ export default function WeeklyRecap({ recap, onClose, achievements = [] }) {
               <div className="fallen-banner" style={{ marginTop: 10 }}>
                 ✳ <strong>THE GOLDEN ASTERISK</strong> ✳ — this crown was
                 won ON THE SPOON BOOST. Two weeks in the cellar, then the
-                ×1.10 carried them all the way to the Throne. A
+                spoon boost carried them all the way to the Throne. A
                 well-deserved asterisk, framed in gold, impossible to
                 ignore — exactly as it should be.
               </div>
@@ -136,7 +136,7 @@ export default function WeeklyRecap({ recap, onClose, achievements = [] }) {
                   (s) =>
                     `${s.athlete.name} — ${s.title}, week ${s.streak} of the streak${
                       s.streak >= 2
-                        ? " — the ×1.10 spoon boost is armed for this week"
+                        ? ` — the ×${(1 + 0.05 * s.streak).toFixed(2)} spoon boost is armed for this week`
                         : ""
                     }`
                 )
