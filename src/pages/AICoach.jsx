@@ -243,8 +243,8 @@ your difficulty score. Consistent judgment beats precision.
   the tax, the boost touches weekly-race points only: session
   points, the rolling board and the season race are never boosted,
   and no stored points ever change. The Dashboard shows the boost
-  openly on the holder's lane, and past spoon reigns collect in the
-  Cellar beside the Hall of Kings.
+  openly on the holder's lane and in the Spoon strip at the top of
+  the board; past spoon reigns are no longer displayed.
 - Feed: session summaries, newest first; tap for full details. Each session
   shows its Load next to its points. Tapping a session also opens its
   SCORE RECEIPT — "How this scored": the load source, the exact inputs

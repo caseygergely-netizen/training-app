@@ -13,7 +13,6 @@ import {
   REST_RULES_FROM,
   kingHasFallen,
   hallOfKings,
-  hallOfCellar,
   currentSpoon,
   throneGrip,
   weeklyRecap,
@@ -85,9 +84,9 @@ export default function Dashboard() {
   const asOf = todayStr();
   const board = rolling14Day(sessions, athletes, asOf);
   // Layout (Casey, Nov 16, 2026): prestige first, live action second,
-  // history last — Throne hero → this week's race → rolling 14-day
-  // board → season race → Hall of Kings + Cellar → past winners →
-  // hype chips.
+  // history last — Throne hero → the Spoon strip → this week's race
+  // → rolling 14-day board → season race → Hall of Kings →
+  // past winners → hype chips.
   const weekStart = mondayOf(asOf);
   const throne = currentThrone(sessions, athletes, asOf, flags);
   // The Trophy (Nov 19, 2026): the rolling-board title, displayed
@@ -130,7 +129,6 @@ export default function Dashboard() {
     for (const a of w.winners)
       if (w.comebackByWinner?.[a.id]) comebackByWeek.add(`${w.weekStart}|${a.id}`);
   const hall = hallOfKings(sessions, athletes, asOf, flags);
-  const cellar = hallOfCellar(sessions, athletes, asOf);
   const weekRows = taxedWeeklyStandings(sessions, athletes, weekStart, throne, spoon);
   const reignById = {};
   for (const h of throne?.holders || []) reignById[h.athlete.id] = h.reignWeeks;
@@ -380,6 +378,40 @@ export default function Dashboard() {
             </p>
           </div>
 
+          {/* ——— 1b · The Spoon, on display (Casey, Dec 7, 2026) ——— */}
+          {/* The weekly spoon only: the current holder, at the top
+              of the board. Old spoon reigns are gone from the
+              Dashboard — no Cellar history any more. No unveilWatch
+              here: the strip shares the remembered-tier key with
+              the Throne hero, and watching it would fire the ribbon
+              every time the two surfaces disagreed (Nov 18, 2026). */}
+          {spoon.holders.length > 0 && (
+            <div className="card" style={{ marginTop: 12, borderColor: "#54627f" }}>
+              <h3 style={{ margin: 0 }}>🥄 The Spoon — this week</h3>
+              <div className="hall" style={{ marginTop: 8 }}>
+                {spoon.holders.map((h) => (
+                  <div className="hall-king cellar current" key={h.athlete.id}>
+                    {sadStatueUrlFor(h.athlete) ? (
+                      <Statue athlete={h.athlete} variant="hall" spoonStreak={h.streak} />
+                    ) : (
+                      <Avatar athlete={h.athlete} size={44} />
+                    )}
+                    <div className="hk-name">{h.athlete.name}</div>
+                    <div className="hk-meta">
+                      {h.streak}-week streak
+                      <br />
+                      {h.title}
+                      <br />
+                      {h.boostActive
+                        ? `🥄 ×${h.boostFactor.toFixed(2)} boost ARMED`
+                        : "🥄 serving now"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* ——— 2 · This week's race ——— */}
           <h1 style={{ fontSize: 18, marginTop: 18 }}>🏁 This week's race</h1>
           <div className="card race-card" style={{ marginTop: 8 }}>
@@ -520,10 +552,10 @@ export default function Dashboard() {
             </p>
           </div>
 
-          {/* ——— 5 · Hall of Kings + the Cellar ——— */}
-          {(hall.length > 0 || cellar.length > 0) && (
+          {/* ——— 5 · Hall of Kings ——— */}
+          {hall.length > 0 && (
             <>
-              <h1 style={{ fontSize: 18, marginTop: 18 }}>🏛️ Hall of Kings · 🥄 The Cellar</h1>
+              <h1 style={{ fontSize: 18, marginTop: 18 }}>🏛️ Hall of Kings</h1>
               <div className="card" style={{ marginTop: 8 }}>
                 {hall.length > 0 && (
                   <div className="hall">
@@ -565,35 +597,6 @@ export default function Dashboard() {
                       </div>
                     ))}
                   </div>
-                )}
-                {cellar.length > 0 && (
-                  <>
-                    <h3 style={{ marginTop: hall.length > 0 ? 10 : 0 }}>
-                      🥄 The Cellar — spoon reigns of shame
-                    </h3>
-                    <div className="hall">
-                      {cellar.map((r) => (
-                        <div
-                          className={`hall-king cellar${r.current ? " current" : ""}`}
-                          key={`${r.athlete.id}-${r.fromWeek}`}
-                        >
-                          {sadStatueUrlFor(r.athlete) ? (
-                            <Statue athlete={r.athlete} variant="hall" spoonStreak={r.weeks} />
-                          ) : (
-                            <Avatar athlete={r.athlete} size={44} />
-                          )}
-                          <div className="hk-name">{r.athlete.name}</div>
-                          <div className="hk-meta">
-                            {r.weeks}-week streak
-                            <br />
-                            {r.title}
-                            <br />
-                            {r.current ? "🥄 serving now" : prettyDate(r.fromWeek)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </>
                 )}
               </div>
             </>
