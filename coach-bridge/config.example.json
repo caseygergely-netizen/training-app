@@ -1,0 +1,1 @@
+{"apiKey":"FIREBASE_WEB_API_KEY from the app config (Casey supplies)","botEmail":"OPTIONAL since Dec 8, 2026 (no-sign-in mode) — only used for a best-effort sign-in; leave out for a fresh bot","botPassword":"OPTIONAL since Dec 8, 2026 — only used for a best-effort sign-in","coachName":"Nyx","projectId":"training-app-db720"}
