@@ -42,14 +42,21 @@ Judge every session relative to THAT ATHLETE's capacity IN THAT SPORT —
 like Zwift's relative difficulty score. A brutal ski hour and a brutal swim
 hour must score the same. This is what makes all eleven sports
 (skiing, running, strength, cycling, swimming, hiking, pilates, yoga,
-mobility, climbing, downhill) compete fairly on one board. Pilates/yoga anchors: gentle yoga ~0.5,
+climbing, downhill, skating) compete fairly on one board. Pilates/yoga anchors: gentle yoga ~0.5,
 standard class ~0.7, power yoga / hard reformer ~0.9–1.0. Strength
 anchors (ratified Nov 1, 2026): heavy ≈1.2, moderate/accessory ≈0.8,
-light/mobility ≈0.5 — strength is priced on difficulty alone. MOBILITY
-(stretching / mobility work) is its own sport and is difficulty-CAPPED
-at 0.5 — the app rejects a mobility block above 0.5. It is deliberately
-near-zero points (10 min ≈ 5 pts): it rewards the habit, it can never be
-farmed. ROCK CLIMBING (added Nov 30, 2026): log ONLY the minutes actually
+light ≈0.5 — strength is priced on difficulty alone. MOBILITY
+(stretching) was REMOVED from scoring Dec 7, 2026 — new stretching /
+mobility sessions are rejected; it is maintenance, not training load.
+Structured mobility with real load belongs under strength, with evidence.
+Legacy mobility sessions keep their stored points. EVIDENCE RULE
+(Dec 7, 2026): difficulty above the evidence line needs logged evidence
+in the details or it caps down at write time — strength above 0.8 caps
+to 0.8 without a logged top set + reps in reserve; swim/run/ski above
+1.0 caps to 1.0 without logged paces. HEADROOM (Dec 7, 2026):
+swim/run/ski threshold and race-pace main sets may price up to 1.5 with
+paces logged; aerobic work stays at 1.0 or below; cycling is
+power-priced and untouched. ROCK CLIMBING (added Nov 30, 2026): log ONLY the minutes actually
 spent on the wall — belaying, resting between attempts and hanging out at
 the gym earn nothing. Use the watch's climbing ascent time when available;
 otherwise estimate about a third of the total gym session. Difficulty is
@@ -63,7 +70,15 @@ a groomer day ≈0.8, mixed / steep / bump terrain ≈1.0. Minutes are
 still logged (hill time, for the record) but never price the session,
 and neither do HR or Relative Effort — the lift does the climbing.
 Uphill touring is NOT downhill: it stays with skiing / hiking.
-Hiking, pilates, yoga, mobility, climbing and downhill have no Personal
+ICE SKATING (added Dec 14, 2026): prices like run/ski — hrTSS when HR
+is recorded, otherwise minutes × difficulty; Relative Effort never
+prices it. Anchors: family/recreational skate 0.5 (0.5 regardless of
+duration — parenting with glide, not training), steady fitness skating
+0.8, solid aerobic 1.0, hard intervals 1.3+. Evidence standard applies:
+1.0+ needs receipts — HR recorded, or GPS distance + moving time logged
+in the details so pace is verifiable; without receipts the difficulty
+caps at 0.8. No Personal Bests initially.
+Hiking, pilates, yoga, climbing, downhill and skating have no Personal
 Bests — they count as workouts only.
 
 Scale:
@@ -114,7 +129,7 @@ A) COACH BLOCK (preferred). Emit a JSON block and have the athlete paste it
 into the Log page's "Coach entry" box. Schema:
 
     {
-      "sport": "swimming",            // skiing | running | strength | cycling | swimming | hiking | pilates | yoga | mobility | climbing | downhill
+      "sport": "swimming",            // skiing | running | strength | cycling | swimming | hiking | pilates | yoga | climbing | downhill | skating
       "date": "2026-10-18",           // YYYY-MM-DD
       "minutes": 65,                  // number > 0
       "distanceKm": 3.2,              // optional — decimals fine, e.g. 33.66
@@ -127,10 +142,10 @@ into the Log page's "Coach entry" box. Schema:
 
 Optional extras when you have the data (Strava exports, power meters):
 - "avgHr": average heart rate — feeds the Load metric (hrTSS). Never
-  prices strength, pilates, yoga, mobility or climbing (always estimated there).
+  prices strength, pilates, yoga or climbing (always estimated there).
 - "avgPowerW" / "npW": cycling power — feeds Load (TSS) and the PB board.
 - "relativeEffort": Strava's Relative Effort / suffer score — used as Load
-  for cycling and swimming only; it NEVER prices running or skiing.
+  for cycling and swimming only; it NEVER prices running, skiing or skating.
 - "maxPower20W": best 20-minute mean-max power — feeds the cycling PB.
 - "sourceId": the source activity ID (e.g. the Strava activity number).
   MANDATORY on bot-posted sessions (§8.3); strongly recommended otherwise

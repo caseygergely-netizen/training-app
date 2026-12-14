@@ -8,8 +8,11 @@
  *     T5 DIAMOND — each tier a different, more absurd statue.
  *   Loss side (Spoon streak, consecutive last-place finishes):
  *     L1 sad gold · L2 tarnished bronze, obese · L3 corroded
- *     verdigris/rust · L4 cracked clay, collapsed — each tier more
- *     pathetic than the last.
+ *     verdigris/rust · L4 cracked clay, collapsed · L5 crumbling
+ *     clay, spoon throne · L6 dissolved clay, face in the rubble —
+ *     each tier more pathetic than the last. L5–L6 exist for Pat
+ *     only so far (Dec 7, 2026 — he was the one living down there);
+ *     everyone else caps at L4 until their sets are generated.
  *
  * (This replaces the Nov 16 design where one gold master portrait was
  * escalated by CSS filters; Casey asked for a different statue image
@@ -46,6 +49,20 @@ export const STATUE_MAX_WIN_TIER = 5;
 export const STATUE_MAX_LOSS_TIER = 4;
 
 /**
+ * Per-athlete loss-tier caps (Dec 7, 2026): Pat's ladder runs to L6,
+ * everyone else stops at L4 until their L5–L6 sets are generated —
+ * pointing a tier URL at a file that doesn't exist would render a
+ * broken image the first week anyone else hits a 5-week streak.
+ */
+export const STATUE_MAX_LOSS_TIER_BY_SLUG = { pat: 6 };
+
+/** Highest loss tier with a generated statue for this athlete (default 4). */
+export function statueMaxLossTierFor(athlete) {
+  const slug = statueSlugFor(athlete);
+  return STATUE_MAX_LOSS_TIER_BY_SLUG[slug] || STATUE_MAX_LOSS_TIER;
+}
+
+/**
  * Tiered statue URL for an athlete. `side` is "win" (Throne reign,
  * tier 1..5) or "loss" (Spoon streak, tier 1..4); out-of-range tiers
  * clamp to the ladder. Returns null for an athlete with no statues.
@@ -54,7 +71,7 @@ export function statueTierUrlFor(athlete, side, tier) {
   const slug = statueSlugFor(athlete);
   if (!slug) return null;
   if (side === "loss") {
-    const t = Math.max(1, Math.min(STATUE_MAX_LOSS_TIER, Number(tier) || 1));
+    const t = Math.max(1, Math.min(statueMaxLossTierFor(athlete), Number(tier) || 1));
     return `/statues/${slug}-l${t}.webp`;
   }
   const t = Math.max(1, Math.min(STATUE_MAX_WIN_TIER, Number(tier) || 1));
@@ -115,10 +132,12 @@ export const STATUE_LOSS_TIERS = [
   "Tarnished bronze",
   "Corroded bronze",
   "Cracked clay",
+  "Crumbling clay",
+  "Dissolved clay",
 ];
 
-/** Loss-side material name for a spoon-streak tier (1..4, clamped). */
+/** Loss-side material name for a spoon-streak tier (1..6, clamped). */
 export function statueLossNameFor(tier) {
-  const t = Math.max(1, Math.min(4, Number(tier) || 1));
+  const t = Math.max(1, Math.min(STATUE_LOSS_TIERS.length, Number(tier) || 1));
   return STATUE_LOSS_TIERS[t - 1];
 }

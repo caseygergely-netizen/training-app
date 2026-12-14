@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { statueTierUrlFor } from "../lib/statues.js";
+import { statueTierUrlFor, statueMaxLossTierFor } from "../lib/statues.js";
 
 /**
  * The tiered statue (Casey, Nov 16–17, 2026): each athlete has a
@@ -10,9 +10,11 @@ import { statueTierUrlFor } from "../lib/statues.js";
  *   bright gold → T3 platinum → T4 radiant gold → T5 diamond.
  *   Loss side — `spoonStreak` (consecutive last-place finishes):
  *   L1 sad gold → L2 tarnished bronze → L3 corroded → L4 cracked
- *   clay. The legacy `sad` prop renders L1.
+ *   clay → L5 crumbling clay → L6 dissolved clay (L5–L6 Pat only
+ *   so far, Dec 7, 2026; everyone else caps at L4). The legacy
+ *   `sad` prop renders L1.
  * The frame/glow classes still escalate alongside (statue-t1..t5,
- * statue-l1..l4). Renders nothing for an athlete with no statue
+ * statue-l1..l6). Renders nothing for an athlete with no statue
  * asset, so callers can fall back to the plain Avatar.
  * Variants: "card" (Throne card / profile), "hall" (Hall of Kings /
  * Cellar strip), "recap" (Monday recap modal), "hero" (the
@@ -49,7 +51,7 @@ export default function Statue({
 }) {
   const loss = sad || Number(spoonStreak) > 0;
   const tier = loss
-    ? Math.max(1, Math.min(4, Number(spoonStreak) || 1))
+    ? Math.max(1, Math.min(statueMaxLossTierFor(athlete), Number(spoonStreak) || 1))
     : Math.max(1, Math.min(5, Number(reign) || 1));
   const url = statueTierUrlFor(athlete, loss ? "loss" : "win", tier);
   const athleteId = athlete?.id || null;

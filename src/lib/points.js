@@ -15,7 +15,7 @@
 
 export const SPORTS = [
   "skiing", "running", "strength", "cycling", "swimming",
-  "hiking", "pilates", "yoga", "climbing", "downhill",
+  "hiking", "pilates", "yoga", "climbing", "downhill", "skating",
 ];
 
 export const SPORT_META = {
@@ -30,6 +30,7 @@ export const SPORT_META = {
   mobility: { label: "Stretching / Mobility", icon: "🤸", color: "#63e6be" },
   climbing: { label: "Rock Climbing", icon: "🧗", color: "#e76f51" },
   downhill: { label: "Downhill Ski / Board", icon: "🎿", color: "#4dabf7" },
+  skating: { label: "Ice Skating", icon: "⛸️", color: "#91a7ff" },
 };
 
 /**
@@ -47,7 +48,7 @@ export const SPORT_META = {
 export const ESTIMATED_LOAD_SPORTS = ["strength", "pilates", "yoga", "mobility", "climbing"];
 
 /** Sports with no Personal Bests board (workouts count; records don't). */
-export const NO_RECORD_SPORTS = ["hiking", "pilates", "yoga", "mobility", "climbing", "downhill"];
+export const NO_RECORD_SPORTS = ["hiking", "pilates", "yoga", "mobility", "climbing", "downhill", "skating"];
 
 export const MIN_DIFFICULTY = 0.5;
 export const MAX_DIFFICULTY = 2.0;
@@ -187,6 +188,10 @@ export function effectiveDifficulty(session) {
  * re-rate, edit). Stored points never rewrite, and computeLoad never
  * clamps — so a legacy session's expected Load still prices off its
  * stored difficulty and the flag scan can't re-litigate history.
+ * Ice skating (added Dec 14, 2026): 1.0+ needs receipts — HR recorded,
+ * or GPS distance + moving time logged in the details so pace is
+ * verifiable. Without receipts the cap is 0.8 (steady fitness skating);
+ * a family skate is 0.5 regardless of duration.
  */
 export function evidenceCappedDifficulty(difficulty, sport, details) {
   const d = clampDifficultyForSport(difficulty, sport);
@@ -194,6 +199,7 @@ export function evidenceCappedDifficulty(difficulty, sport, details) {
   if (sport === "strength") return Math.min(d, 0.8);
   if (sport === "swimming" || sport === "running" || sport === "skiing")
     return Math.min(d, 1.0);
+  if (sport === "skating") return d >= 1.0 ? 0.8 : d;
   return d;
 }
 
@@ -1345,6 +1351,8 @@ export function hypeBadges(sessions, athletes, asOf = todayStr()) {
  *     inflating hard long runs ~19% and halving easy aerobic runs; those
  *     sports fall through to hrTSS or the estimate). Swim keeps RE: pool
  *     HR is unreliable, so a watch RE is no worse than the alternatives.
+ *     Ice skating (Dec 14, 2026) mirrors run/ski: hrTSS when HR is
+ *     recorded, otherwise minutes × difficulty — RE never prices it.
  *  3. Any sport with HR: hrTSS = hours × (avg HR / threshold HR)² × 100.
  *     Threshold HR from the session (thresholdHr) or the athlete profile.
  *  4. Fallback estimate: minutes × difficulty (labelled "est"). For
@@ -1364,7 +1372,7 @@ export function hypeBadges(sessions, athletes, asOf = todayStr()) {
  * Returns { value, source } where source is
  * "strava" | "tss" | "hrtss" | "est", or null when nothing is computable.
  */
-const NO_RE_SPORTS = ["running", "skiing"];
+const NO_RE_SPORTS = ["running", "skiing", "skating"];
 const DURATION_CURVES = {
   running: { kneeMin: 120, rate: 0.6 },
   skiing: { kneeMin: 180, rate: 0.6 },
@@ -2089,19 +2097,19 @@ export function computePBs(sessions, athlete) {
 /* ---------------- AI coach block (paste-into-/log JSON) ---------------- */
 
 const COACH_SCHEMA = {
-  sport: "one of: skiing | running | strength | cycling | swimming | hiking | pilates | yoga | climbing | downhill",
+  sport: "one of: skiing | running | strength | cycling | swimming | hiking | pilates | yoga | climbing | downhill | skating",
   date: "YYYY-MM-DD",
   minutes: "number > 0",
   distanceKm: "number, optional — decimals welcome, e.g. 33.66",
   elevationGainM: "number, optional — total climbing in metres (hiking; feeds the estimated Load when no measured load exists)",
   descentM: "number — total vertical descent in metres (downhill; REQUIRED for downhill — the sport prices on this, not on minutes)",
   details: "string, optional — sets / weights / swim set times",
-  difficulty: "number 0.5–2.0, REQUIRED — set by the AI coach. Anchors: 1.0 = honest solid hour, 1.5 = hard intervals, 1.8+ = race-grade. Strength is priced on difficulty ONLY (HR / Relative Effort never re-price it): heavy ≈1.2, moderate/accessory ≈0.8, light ≈0.5 (ratified Nov 1, 2026). Pilates/yoga are estimate-priced the same way. EVIDENCE RULE (Dec 7, 2026): difficulty above the evidence line needs logged evidence in the details or it caps down — strength above 0.8 → 0.8 without a logged top set + RIR; swim/run/ski above 1.0 → 1.0 without logged paces. HEADROOM (Dec 7, 2026): swim/run/ski threshold and race-pace main sets may price up to 1.5 with paces logged; aerobic work stays at 1.0 or below; cycling is power-priced and untouched. MOBILITY (stretching) was REMOVED from scoring Dec 7, 2026 — new stretching/mobility sessions are rejected; structured mobility with real load belongs under strength, with evidence. Legacy mobility sessions keep their stored points.",
+  difficulty: "number 0.5–2.0, REQUIRED — set by the AI coach. Anchors: 1.0 = honest solid hour, 1.5 = hard intervals, 1.8+ = race-grade. Strength is priced on difficulty ONLY (HR / Relative Effort never re-price it): heavy ≈1.2, moderate/accessory ≈0.8, light ≈0.5 (ratified Nov 1, 2026). Pilates/yoga are estimate-priced the same way. ICE SKATING (added Dec 14, 2026): anchors 0.5 family/recreational skate (0.5 regardless of duration), 0.8 steady fitness skating, 1.0 solid aerobic, 1.3+ hard intervals; prices like run/ski — hrTSS when HR is recorded, otherwise minutes × difficulty; no PBs initially. EVIDENCE RULE (Dec 7, 2026): difficulty above the evidence line needs logged evidence in the details or it caps down — strength above 0.8 → 0.8 without a logged top set + RIR; swim/run/ski above 1.0 → 1.0 without logged paces; skating 1.0+ → 0.8 without receipts (HR recorded, or GPS distance + moving time logged in the details). HEADROOM (Dec 7, 2026): swim/run/ski threshold and race-pace main sets may price up to 1.5 with paces logged; aerobic work stays at 1.0 or below; cycling is power-priced and untouched. MOBILITY (stretching) was REMOVED from scoring Dec 7, 2026 — new stretching/mobility sessions are rejected; structured mobility with real load belongs under strength, with evidence. Legacy mobility sessions keep their stored points.",
   notes: "string, optional — how it felt, what the coach noticed",
   avgHr: "number, optional — average heart rate (feeds the Load metric)",
   avgPowerW: "number, optional — average power in watts (cycling)",
   npW: "number, optional — normalized power in watts (cycling)",
-  relativeEffort: "number, optional — Strava Relative Effort / suffer score (used as Load; for cycling with power + FTP present, power-based TSS outranks it; NEVER prices running or skiing — RE was killed for those sports Nov 2, 2026, they use hrTSS or the estimate)",
+  relativeEffort: "number, optional — Strava Relative Effort / suffer score (used as Load; for cycling with power + FTP present, power-based TSS outranks it; NEVER prices running, skiing or skating — RE was killed for run/ski Nov 2, 2026 and skating mirrors them; they use hrTSS or the estimate)",
   maxPower20W: "number, optional — best 20-min mean-max power in watts (feeds the PB board)",
   ftpW: "number, optional — the athlete's FTP in watts for this ride (cycling; TSS is computed against it — a session-level ftpW wins over the profile FTP)",
   thresholdHr: "number, optional — the athlete's threshold HR in bpm (feeds hrTSS when present; a session-level value wins over the profile threshold HR)",
@@ -2110,7 +2118,7 @@ const COACH_SCHEMA = {
   bests:
     "object — HARVEST ON EVERY POST (norm adopted Nov 2, 2026): whenever the activity data supports any best effort, the block MUST carry bests; the Personal Bests board fills ONLY from these objects, and there are no separate test entries (see 'bests shapes'). Runs: Strava's best efforts. Rides: power-curve mean-maxes. Swims: the splits, including the 400+200 pair that derives CSS pace. Strength: top sets (feeds the 1RM estimates). Never invent an effort the data does not support.",
   "scoring order (mirror this before flagging a score)":
-    "points = Load × handicap. Load order: estimated sports (strength / pilates / yoga / climbing) → minutes × difficulty; downhill → vertical descent only: min(descentM, 10000) ÷ 100 × difficulty (10 pts per 1,000 m; 0.8 groomers, 1.0 steep/mixed, capped at 1.0; descentM REQUIRED); cycling with power + FTP → TSS; running / skiing NEVER price off Relative Effort (killed Nov 2, 2026) — hrTSS, else the estimate; then Relative Effort (cycling / swim only); then hrTSS; then minutes × difficulty (hiking adds elevation gain ÷ 10 as equivalent minutes). Duration discount on measured loads only: running past 120 min ×0.6, skiing past 180 min ×0.6, swimming past 120 min ×0.7; cycling is never discounted. Mobility (stretching) no longer scores — new sessions are rejected (Dec 7, 2026).",
+    "points = Load × handicap. Load order: estimated sports (strength / pilates / yoga / climbing) → minutes × difficulty; downhill → vertical descent only: min(descentM, 10000) ÷ 100 × difficulty (10 pts per 1,000 m; 0.8 groomers, 1.0 steep/mixed, capped at 1.0; descentM REQUIRED); cycling with power + FTP → TSS; running / skiing / skating NEVER price off Relative Effort (killed for run/ski Nov 2, 2026; skating mirrors them, Dec 14, 2026) — hrTSS, else the estimate; then Relative Effort (cycling / swim only); then hrTSS; then minutes × difficulty (hiking adds elevation gain ÷ 10 as equivalent minutes). Duration discount on measured loads only: running past 120 min ×0.6, skiing past 180 min ×0.6, swimming past 120 min ×0.7; cycling is never discounted. Mobility (stretching) no longer scores — new sessions are rejected (Dec 7, 2026).",
   "bests shapes": {
     "cycling power (watts, mean-max for the duration)":
       "{ power60minW, power20minW, power5minW, power1minW, power5sW } — any subset",
