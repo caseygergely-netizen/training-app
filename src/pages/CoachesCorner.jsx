@@ -249,9 +249,13 @@ function ThreadCard({ root, thread, repliesOf, athlete, onReply, seenByFor, onVi
       </div>
       {expanded && (
         <div style={{ marginTop: 12 }}>
+          {/* Root first for context, then replies newest-first (Casey,
+              Dec 14, 2026): the newest part of the thread sits at the
+              top instead of at the bottom of a long scroll. Flat list —
+              no nesting; each card's date carries the order. */}
           <PostCard
             post={root}
-            replies={repliesOf(root.id)}
+            replies={[]}
             repliesOf={repliesOf}
             athlete={athlete}
             onReply={onReply}
@@ -259,6 +263,24 @@ function ThreadCard({ root, thread, repliesOf, athlete, onReply, seenByFor, onVi
             seenByFor={seenByFor}
             onVisible={onVisible}
           />
+          {thread
+            .filter((p) => p.id !== root.id)
+            .slice()
+            .reverse()
+            .map((p) => (
+              <PostCard
+                key={p.id}
+                post={p}
+                replies={[]}
+                repliesOf={repliesOf}
+                athlete={athlete}
+                onReply={onReply}
+                seenBy={seenByFor(p)}
+                seenByFor={seenByFor}
+                onVisible={onVisible}
+                depth={1}
+              />
+            ))}
         </div>
       )}
     </div>

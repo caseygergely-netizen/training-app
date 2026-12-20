@@ -7,14 +7,15 @@ import { statueTierUrlFor, statueMaxLossTierFor } from "../lib/statues.js";
  * streak picks the portrait — no CSS material filters any more, the
  * image itself escalates:
  *   Win side — `reign` (consecutive weekly wins): T1 gold → T2
- *   bright gold → T3 platinum → T4 radiant gold → T5 diamond.
+ *   bright gold → T3 radiant gold → T4 the Colossus → T5 the
+ *   Ascendant (reshuffled Dec 2026; platinum retired).
  *   Loss side — `spoonStreak` (consecutive last-place finishes):
- *   L1 sad gold → L2 tarnished bronze → L3 corroded → L4 cracked
- *   clay → L5 crumbling clay → L6 dissolved clay (L5–L6 Pat only
- *   so far, Dec 7, 2026; everyone else caps at L4). The legacy
- *   `sad` prop renders L1.
+ *   L1 tarnished bronze → L2 corroded → L3 cracked clay → L4
+ *   crumbling clay → L5 dissolved clay (Pat only; Graham caps
+ *   at L3 until his L4 art exists). The legacy `sad` prop
+ *   renders L1.
  * The frame/glow classes still escalate alongside (statue-t1..t5,
- * statue-l1..l6). Renders nothing for an athlete with no statue
+ * statue-l1..l5). Renders nothing for an athlete with no statue
  * asset, so callers can fall back to the plain Avatar.
  * Variants: "card" (Throne card / profile), "hall" (Hall of Kings /
  * Cellar strip), "recap" (Monday recap modal), "hero" (the

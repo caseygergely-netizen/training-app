@@ -422,10 +422,12 @@ pre.code {
 
 /* ——— Tiered statues (Casey, Nov 16–17, 2026) ———
    A different generated portrait per tier (public/statues/):
-   win t1 gold · t2 bright gold · t3 platinum · t4 radiant gold ·
-   t5 DIAMOND; loss l1 sad gold · l2 tarnished bronze · l3 corroded
-   · l4 cracked clay. The images carry the material — no img
-   filters; only the frame and glow escalate here. */
+   win t1 gold · t2 bright gold · t3 radiant gold · t4 the
+   Colossus · t5 the Ascendant; loss l1 tarnished bronze · l2
+   corroded · l3 cracked clay · l4 crumbling clay · l5 dissolved
+   (Pat only). Ladders reshuffled Dec 2026. The images carry the
+   material — no img filters; only the frame and glow escalate
+   here. */
 .statue {
   position: relative; margin: 12px 0 0; border-radius: 14px;
   overflow: hidden; background: #10141d;
@@ -448,20 +450,23 @@ pre.code {
 .statue-hall figcaption { display: none; }
 /* Loss tiers: the frame decays with the streak. */
 .statue-sad { border-color: #44403c; }
-.statue-l2 { border-color: #4a3421; }
-.statue-l3 { border-color: #2f4f45; }
-.statue-l4 { border-color: #2b2119; }
+.statue-l1 { border-color: #4a3421; }
+.statue-l2 { border-color: #2f4f45; }
+.statue-l3 { border-color: #2b2119; }
+.statue-l3 figcaption { color: #c9b8a3; }
+.statue-l4 { border-color: #1e1712; }
 .statue-l4 figcaption { color: #c9b8a3; }
-.statue-l5 { border-color: #1e1712; }
+.statue-l5 { border-color: #14100c; }
 .statue-l5 figcaption { color: #c9b8a3; }
-.statue-l6 { border-color: #14100c; }
-.statue-l6 figcaption { color: #c9b8a3; }
 .statue-t1 { border-color: #8a6d1f; }
 .statue-t2 { border-color: #c9a227; }
-.statue-t3 { border-color: #c7ccd6; }
-.statue-t4 {
+.statue-t3 {
   border-color: #ffd23f;
   box-shadow: 0 0 0 1px rgba(255, 210, 63, 0.5), 0 0 26px rgba(255, 190, 50, 0.35);
+}
+.statue-t4 {
+  border-color: #ffe066;
+  box-shadow: 0 0 0 2px rgba(255, 224, 102, 0.65), 0 0 40px rgba(255, 200, 60, 0.5);
 }
 .statue-t5 {
   border-color: #dff3ff;

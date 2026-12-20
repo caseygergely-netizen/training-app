@@ -449,7 +449,7 @@ export async function resolveReviewFlag(flagId, resolvedByName) {
  * coaches propose, humans dispose — nothing posted here changes scoring
  * by itself.
  */
-export function useCoachPosts(max = 200) {
+export function useCoachPosts(max = 500) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {

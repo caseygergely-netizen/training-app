@@ -4,15 +4,21 @@
  * assets in public/statues/. Every athlete has NINE portraits:
  *
  *   Win side (Throne reign, consecutive weekly wins):
- *     T1 gold · T2 bright gold · T3 platinum · T4 radiant gold ·
- *     T5 DIAMOND — each tier a different, more absurd statue.
+ *     T1 gold · T2 bright gold · T3 radiant gold · T4 THE
+ *     COLOSSUS (monument on a stepped pedestal) · T5 THE
+ *     ASCENDANT (levitating diamond) — reshuffled Dec 17–19,
+ *     2026: platinum read as a downgrade from gold, so radiant
+ *     gold dropped to T3 and the top end escalates by scale and
+ *     prominence instead of material.
  *   Loss side (Spoon streak, consecutive last-place finishes):
- *     L1 sad gold · L2 tarnished bronze, obese · L3 corroded
- *     verdigris/rust · L4 cracked clay, collapsed · L5 crumbling
- *     clay, spoon throne · L6 dissolved clay, face in the rubble —
- *     each tier more pathetic than the last. L5–L6 exist for Pat
- *     only so far (Dec 7, 2026 — he was the one living down there);
- *     everyone else caps at L4 until their sets are generated.
+ *     L1 tarnished bronze, obese · L2 corroded verdigris/rust ·
+ *     L3 cracked clay · L4 crumbling clay, sunk in sludge ·
+ *     L5 dissolved clay, face in the rubble (Pat only) — shifted
+ *     Dec 19, 2026: the old L1 (sad but still gold and fit) was
+ *     barely a punishment, so the whole ladder dropped a step and
+ *     a new bottom tier was generated. Graham's new L4 art is
+ *     still outstanding (image tool blocked it Dec 19); he caps
+ *     at L3 until it exists.
  *
  * (This replaces the Nov 16 design where one gold master portrait was
  * escalated by CSS filters; Casey asked for a different statue image
@@ -49,12 +55,14 @@ export const STATUE_MAX_WIN_TIER = 5;
 export const STATUE_MAX_LOSS_TIER = 4;
 
 /**
- * Per-athlete loss-tier caps (Dec 7, 2026): Pat's ladder runs to L6,
- * everyone else stops at L4 until their L5–L6 sets are generated —
- * pointing a tier URL at a file that doesn't exist would render a
- * broken image the first week anyone else hits a 5-week streak.
+ * Per-athlete loss-tier caps: Pat's ladder runs one deeper than
+ * everyone else's (L5 dissolved clay — he was the one living down
+ * there). Graham caps at L3 until his crumbling-clay L4 art is
+ * generated (Dec 19, 2026). Pointing a tier URL at a file that
+ * doesn't exist would render a broken image, so caps track the
+ * art that actually exists.
  */
-export const STATUE_MAX_LOSS_TIER_BY_SLUG = { pat: 6 };
+export const STATUE_MAX_LOSS_TIER_BY_SLUG = { pat: 5, graham: 3 };
 
 /** Highest loss tier with a generated statue for this athlete (default 4). */
 export function statueMaxLossTierFor(athlete) {
@@ -116,9 +124,9 @@ export function sadStatueUrlFor(athlete) {
 export const STATUE_MATERIALS = [
   "Gold",
   "Bright gold",
-  "Platinum",
   "Radiant gold",
-  "Diamond",
+  "The Colossus",
+  "The Ascendant",
 ];
 
 /** Win-side material name for a reign tier (1..5, clamped). */
@@ -128,7 +136,6 @@ export function statueMaterialFor(tier) {
 }
 
 export const STATUE_LOSS_TIERS = [
-  "Sad gold",
   "Tarnished bronze",
   "Corroded bronze",
   "Cracked clay",
@@ -136,7 +143,7 @@ export const STATUE_LOSS_TIERS = [
   "Dissolved clay",
 ];
 
-/** Loss-side material name for a spoon-streak tier (1..6, clamped). */
+/** Loss-side material name for a spoon-streak tier (1..5, clamped). */
 export function statueLossNameFor(tier) {
   const t = Math.max(1, Math.min(STATUE_LOSS_TIERS.length, Number(tier) || 1));
   return STATUE_LOSS_TIERS[t - 1];
