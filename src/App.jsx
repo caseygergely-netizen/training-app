@@ -14,23 +14,46 @@ import { isConfigured } from "./firebase.js";
 import {
   useAuthUser,
   useMyAthlete,
+  useAthletes,
+  useSessions,
+  useSeasonVideo,
   signOutAthlete,
   logPageView,
 } from "./lib/firestore.js";
+import { seasonState, splashSeenKey } from "./lib/season.js";
+import { statueTierUrlFor, glamourUrlFor } from "./lib/statues.js";
+import SeasonSplash from "./components/SeasonSplash.jsx";
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
 
-function Header() {
+function Header({ season }) {
   const { user, athlete } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (!user) return null;
+  const champStatue = season
+    ? glamourUrlFor(season.athlete) ||
+      statueTierUrlFor(season.athlete, "win", 4)
+    : null;
   return (
     <header className="topbar">
-      <Link to="/" className="brand">
-        FOMO<span>LEAGUE</span>
+      <Link to="/" className="brand brand-season">
+        {champStatue && (
+          <img className="brand-statue" src={champStatue} alt="" />
+        )}
+        <span className="brand-lines">
+          <span className="brand-main">
+            FOMO<span>LEAGUE</span>
+          </span>
+          {season && (
+            <span className="brand-season-name">
+              {season.season.label} · {season.seasonName}
+              {season.preview ? " (preview)" : ""}
+            </span>
+          )}
+        </span>
       </Link>
       <div className="topbar-actions">
         <Link className="chip" to="/invite">
@@ -153,6 +176,48 @@ function AuthProvider({ children }) {
  */
 function Shell() {
   const { user, ready, athleteLoading } = useAuth();
+  const { athletes } = useAthletes();
+  const { sessions } = useSessions();
+  const seasonVideo = useSeasonVideo();
+  const [splashClosed, setSplashClosed] = useState(false);
+  // Season Takeover (Dec 29, 2026): last quarter's champion reigns
+  // over this one — accent colour, header statue, season name,
+  // coronation splash in the season's first days.
+  const season = user ? seasonState(sessions, athletes) : null;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (season) {
+      root.style.setProperty("--accent", season.accent);
+      root.style.setProperty("--accent-dim", season.accent);
+    } else {
+      root.style.removeProperty("--accent");
+      root.style.removeProperty("--accent-dim");
+    }
+  }, [season?.accent]);
+  const splashSeen = (() => {
+    if (!season) return true;
+    try {
+      return localStorage.getItem(splashSeenKey(season)) === "1";
+    } catch {
+      return false;
+    }
+  })();
+  const showSplash =
+    !!season && season.splashWindow && !splashSeen && !splashClosed;
+  const videoUrl =
+    season &&
+    seasonVideo?.url &&
+    seasonVideo.seasonLabel === season.season.label
+      ? seasonVideo.url
+      : null;
+  function closeSplash() {
+    try {
+      if (season) localStorage.setItem(splashSeenKey(season), "1");
+    } catch {
+      /* private mode — in-state close still applies */
+    }
+    setSplashClosed(true);
+  }
   if (!ready || (user && athleteLoading)) {
     return (
       <div className="app-shell">
@@ -177,7 +242,10 @@ function Shell() {
           then <code>npm run build</code>.
         </div>
       )}
-      <Header />
+      <Header season={season} />
+      {showSplash && (
+        <SeasonSplash season={season} videoUrl={videoUrl} onClose={closeSplash} />
+      )}
       <PageViewLogger />
       <Routes>
         <Route path="/login" element={<Login />} />

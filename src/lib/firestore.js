@@ -805,3 +805,25 @@ export function useTrophySlot() {
   }, []);
   return slot;
 }
+
+/**
+ * The coronation video slot (Casey, Dec 29, 2026): appState/
+ * seasonVideo = { url, seasonLabel }. The splash only plays it
+ * while seasonLabel matches the reigning season, so last
+ * season's video can never greet the new champion. Written via
+ * the coach bridge (`season-video set`) — swapping the video
+ * needs no redeploy.
+ */
+export function useSeasonVideo() {
+  const [slot, setSlot] = useState(null);
+  useEffect(() => {
+    if (!isConfigured) return;
+    const unsub = onSnapshot(
+      doc(db, "appState", "seasonVideo"),
+      (snap) => setSlot(snap.exists() ? { id: snap.id, ...snap.data() } : null),
+      () => setSlot(null)
+    );
+    return unsub;
+  }, []);
+  return slot;
+}

@@ -148,3 +148,20 @@ export function statueLossNameFor(tier) {
   const t = Math.max(1, Math.min(STATUE_LOSS_TIERS.length, Number(tier) || 1));
   return STATUE_LOSS_TIERS[t - 1];
 }
+
+/**
+ * Season champion glamour shots (Casey, Dec 29, 2026): cheesy
+ * early-2000s portrait — looking off top-right, awkward smile,
+ * radiant glory background — shown beside the brand in the
+ * header while that athlete reigns over a season. Generated per
+ * champion as needed; slugs listed here are the ones that exist.
+ */
+export const GLAMOUR_SLUGS = new Set(["braeden"]);
+
+/** Glamour-shot URL for an athlete, or null if none generated yet. */
+export function glamourUrlFor(athlete) {
+  const slug = statueSlugFor(athlete);
+  return slug && GLAMOUR_SLUGS.has(slug)
+    ? `/statues/${slug}-glamour.webp`
+    : null;
+}

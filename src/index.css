@@ -692,3 +692,59 @@ pre.code {
   display: block; width: 100%; max-width: 320px;
   border-radius: 14px; border: 1px solid #8a6d1f;
 }
+
+/* ---------- Season Takeover (Dec 29, 2026) ---------- */
+.brand-season { display: flex; align-items: center; gap: 9px; }
+.brand-statue {
+  width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+  object-position: top; border: 2px solid #e8c15a; flex: none;
+}
+.brand-lines { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-season-name {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--accent);
+}
+.season-hero { padding: 0; overflow: hidden; border: 1.5px solid #e8c15a;
+  box-shadow: 0 0 18px rgba(232, 193, 90, 0.22); position: relative; }
+.season-hero-img { width: 100%; height: 240px; object-fit: cover;
+  object-position: top; display: block; }
+.season-hero-bar { padding: 10px 14px 14px; }
+.season-hero-title { font-weight: 800; font-size: 16px; margin-bottom: 3px; }
+.season-replay { margin-top: 10px; width: 100%; }
+.champ-plaque { display: flex; gap: 13px; align-items: center;
+  border: 1.5px solid #e8c15a; border-radius: 10px; padding: 12px;
+  background: linear-gradient(160deg, #221a10, #171106); margin-bottom: 10px; }
+.champ-plaque-img { width: 64px; height: 64px; border-radius: 50%;
+  object-fit: cover; object-position: top; border: 3px solid #e8c15a; flex: none; }
+.champ-plaque-kick { font-size: 9px; letter-spacing: 0.3em; color: #e8c15a; font-weight: 700; }
+.champ-plaque-name { font-size: 17px; font-weight: 800; color: #f5dc9a; letter-spacing: 0.04em; }
+
+/* Coronation splash */
+.season-splash { position: fixed; inset: 0; z-index: 100; background: #0d0b14;
+  color: #f2eefc; overflow: hidden; }
+.season-splash-img { position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: top; }
+.season-splash-shade { position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(13,11,20,.2), rgba(13,11,20,.1) 45%, rgba(13,11,20,.93) 82%); }
+.season-splash-txt { position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); text-align: center; }
+.season-kick { font-size: 11px; letter-spacing: 0.35em; color: #e8c15a; font-weight: 700; }
+.season-big { font-size: 38px; font-weight: 800; line-height: 1.08; margin: 7px 0 5px;
+  text-shadow: 0 2px 14px #000; }
+.season-sub { font-size: 13px; color: #cfc6e8; }
+.season-play { width: 68px; height: 68px; border-radius: 50%; border: none;
+  background: var(--accent); margin: 0 auto 16px; display: flex;
+  align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: 0 0 28px rgba(0,0,0,.55); }
+.season-play-tri { width: 0; height: 0; border-left: 19px solid #0d0b14;
+  border-top: 12px solid transparent; border-bottom: 12px solid transparent; margin-left: 5px; }
+.season-enter { margin-top: 18px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.18em; color: #fff; background: transparent;
+  border: 1px solid rgba(232,193,90,.8); padding: 11px 22px;
+  border-radius: 99px; cursor: pointer; }
+.season-splash-video { position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; background: #000; }
+.season-skip { position: absolute; top: calc(14px + env(safe-area-inset-top));
+  right: 14px; z-index: 2; background: rgba(13,11,20,.65); color: #fff;
+  border: 1px solid rgba(255,255,255,.35); border-radius: 99px;
+  padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }

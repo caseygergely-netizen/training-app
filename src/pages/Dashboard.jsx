@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
-import { useAthletes, useSessions, useReviewFlags, useTrophySlot, usePageViews, seedDemoData, clearDemoData } from "../lib/firestore.js";
+import { useAthletes, useSessions, useReviewFlags, useTrophySlot, useSeasonVideo, usePageViews, seedDemoData, clearDemoData } from "../lib/firestore.js";
+import { seasonState, hallOfChampions } from "../lib/season.js";
+import SeasonSplash from "../components/SeasonSplash.jsx";
 import { useAuth } from "../App.jsx";
 import Onboarding from "./Onboarding.jsx";
 import {
@@ -29,7 +31,7 @@ import Avatar from "../components/Avatar.jsx";
 import Statue from "../components/Statue.jsx";
 import TrophyPedestal from "../components/TrophyPedestal.jsx";
 import WeeklyRecap from "../components/WeeklyRecap.jsx";
-import { statueUrlFor, sadStatueUrlFor } from "../lib/statues.js";
+import { statueUrlFor, sadStatueUrlFor, statueTierUrlFor } from "../lib/statues.js";
 import { Fragment, useState } from "react";
 
 function TrendArrow({ delta, prior }) {
@@ -74,7 +76,9 @@ export default function Dashboard() {
   const { sessions, loading: sLoading } = useSessions();
   const { flags } = useReviewFlags();
   const trophySlot = useTrophySlot();
+  const seasonVideo = useSeasonVideo();
   const { athlete } = useAuth();
+  const [replayOpen, setReplayOpen] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [seedError, setSeedError] = useState("");
   const [clearing, setClearing] = useState(false);
@@ -166,6 +170,16 @@ export default function Dashboard() {
     setRecapClosed(true);
   }
   const { quarter, rows: quarterRows } = quarterlyStandings(sessions, athletes, asOf);
+  // Season Takeover (Dec 29, 2026): reigning champion, coronation
+  // replay, Hall of Champions plaques.
+  const season = seasonState(sessions, athletes, asOf);
+  const champHall = hallOfChampions(sessions, athletes, asOf);
+  const seasonVideoUrl =
+    season &&
+    seasonVideo?.url &&
+    seasonVideo.seasonLabel === season.season.label
+      ? seasonVideo.url
+      : null;
   const badges = hypeBadges(sessions, athletes, asOf);
   const hasDemo =
     athletes.some((a) => a.demo) || sessions.some((s) => s.demo);
@@ -261,6 +275,45 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
+          {/* ——— 0 · Season Takeover champion hero (Dec 29, 2026) ——— */}
+          {season && (
+            <div className="card season-hero">
+              {statueTierUrlFor(season.athlete, "win", 4) && (
+                <img
+                  className="season-hero-img"
+                  src={statueTierUrlFor(season.athlete, "win", 4)}
+                  alt=""
+                />
+              )}
+              <div className="season-hero-bar">
+                <div className="season-hero-title">
+                  👑 Home of the {season.quarter.label} Champion —{" "}
+                  {season.athlete.name}
+                </div>
+                <div className="small muted">
+                  {Math.round(season.points).toLocaleString()} points, won by{" "}
+                  {Math.round(season.margin).toLocaleString()} ·{" "}
+                  {season.season.label} is {season.seasonName}
+                  {season.preview ? " · preview, only you see this" : ""}
+                </div>
+                {season.splashWindow && (
+                  <button
+                    className="btn season-replay"
+                    onClick={() => setReplayOpen(true)}
+                  >
+                    ▶ Replay the coronation
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {replayOpen && season && (
+            <SeasonSplash
+              season={season}
+              videoUrl={seasonVideoUrl}
+              onClose={() => setReplayOpen(false)}
+            />
+          )}
           {/* ——— 1 · The Throne hero ——— */}
           <div className="card throne-card throne-hero">
             <div className={`hero-pedestals${pedestalCount >= 2 ? " duo" : ""}`}>
@@ -554,7 +607,10 @@ export default function Dashboard() {
           )}
 
           {/* ——— 4 · Season race ——— */}
-          <h1 style={{ fontSize: 18, marginTop: 18 }}>📅 Season race — {quarter.label}</h1>
+          <h1 style={{ fontSize: 18, marginTop: 18 }}>
+            📅 {season ? `${season.seasonName} — ` : "Season race — "}
+            {quarter.label}
+          </h1>
           <div className="card race-card" style={{ marginTop: 8 }}>
             {quarterRows.map((row, i) => (
               <RaceLane
@@ -620,6 +676,40 @@ export default function Dashboard() {
                     ))}
                   </div>
                 )}
+              </div>
+            </>
+          )}
+
+          {/* ——— 5b · Hall of Champions (Dec 29, 2026) ——— */}
+          {champHall.length > 0 && (
+            <>
+              <h1 style={{ fontSize: 18, marginTop: 18 }}>🏆 Hall of Champions</h1>
+              <div className="card" style={{ marginTop: 8 }}>
+                {champHall.map((c) => (
+                  <div className="champ-plaque" key={c.quarter.label}>
+                    {statueTierUrlFor(c.athlete, "win", 4) && (
+                      <img
+                        className="champ-plaque-img"
+                        src={statueTierUrlFor(c.athlete, "win", 4)}
+                        alt=""
+                      />
+                    )}
+                    <div>
+                      <div className="champ-plaque-kick">{c.quarter.label} CHAMPION</div>
+                      <div className="champ-plaque-name">
+                        {c.athlete.name.toUpperCase()}
+                      </div>
+                      <div className="small muted">
+                        {Math.round(c.points).toLocaleString()} points · margin{" "}
+                        {Math.round(c.margin).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <p className="small muted" style={{ marginTop: 8 }}>
+                  Win the quarter, reign over the next: the season takes
+                  your name, the app wears your colours.
+                </p>
               </div>
             </>
           )}

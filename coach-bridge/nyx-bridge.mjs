@@ -33,6 +33,7 @@
  *   node nyx-bridge.mjs trophy-slot get           # read appState/trophyCombined
  *   node nyx-bridge.mjs trophy-slot set --json '{"url":"https://…","athleteId":"…","cupLevel":6,"statueTier":1}'
  *   node nyx-bridge.mjs trophy-slot clear         # delete the combined statue+trophy slot
+ *   node nyx-bridge.mjs season-video get|set|clear # coronation video slot (appState/seasonVideo)
  *
  * Config: ./config.json (see config.example.json). State: ./state.json.
  */
@@ -326,17 +327,20 @@ function clampDifficultyForSport(d, sport) {
 // difficulty above the evidence line needs logged evidence in the
 // details — strength above 0.8 → 0.8, swim/run/ski above 1.0 → 1.0 —
 // or it caps down at write time. expectedLoad never clamps, so the
-// scan can't re-litigate legacy sessions.
+// scan can't re-litigate legacy sessions. Ice skating (Dec 14, 2026):
+// 1.0+ needs receipts (HR, or GPS distance + time in the details),
+// otherwise caps at 0.8.
 function evidenceCappedDifficulty(d, sport, details) {
   const capped = clampDifficultyForSport(d, sport);
   if (String(details || "").trim().length > 0) return capped;
   if (sport === "strength") return Math.min(capped, 0.8);
   if (sport === "swimming" || sport === "running" || sport === "skiing")
     return Math.min(capped, 1.0);
+  if (sport === "skating") return capped >= 1.0 ? 0.8 : capped;
   return capped;
 }
 
-const NO_RE_SPORTS = ["running", "skiing"];
+const NO_RE_SPORTS = ["running", "skiing", "skating"];
 const DURATION_CURVES = {
   running: { kneeMin: 120, rate: 0.6 },
   skiing: { kneeMin: 180, rate: 0.6 },
@@ -461,7 +465,7 @@ async function cmdFlag(sessionId, reason) {
 
 const POSTABLE_SPORTS = [
   "skiing", "running", "strength", "cycling", "swimming",
-  "hiking", "pilates", "yoga", "climbing", "downhill",
+  "hiking", "pilates", "yoga", "climbing", "downhill", "skating",
 ];
 
 function extractSourceId(details, sourceId) {
@@ -664,6 +668,60 @@ async function cmdTrophySlot(sub) {
 }
 
 /**
+ * The coronation video slot (appState/seasonVideo, Dec 29, 2026):
+ * { url, seasonLabel }. The Season Takeover splash plays it on
+ * first open in the season's first four days, only while
+ * seasonLabel matches the reigning season ("Q1 2027").
+ *   node nyx-bridge.mjs season-video get
+ *   node nyx-bridge.mjs season-video set --json '{"url":"https://…","seasonLabel":"Q1 2027"}'
+ *   node nyx-bridge.mjs season-video clear
+ */
+async function cmdSeasonVideo(sub) {
+  await signIn();
+  const bot = await getBotDoc();
+  if (!bot) fail("this bot is not linked yet — run redeem first.");
+  if (!bot.active) fail("this bot's link is revoked (active=false).");
+  const path = `/appState/seasonVideo`;
+  if (sub === "get") {
+    const res = await fs(path);
+    if (res.status === 404) {
+      console.log(JSON.stringify({ ok: true, slot: null }, null, 2));
+      return;
+    }
+    if (!res.ok) fail(`season-video get failed (${res.status}): ${JSON.stringify(res.data).slice(0, 300)}`);
+    const { id, ...slot } = docToObj(res.data);
+    console.log(JSON.stringify({ ok: true, slot }, null, 2));
+    return;
+  }
+  if (sub === "clear") {
+    const res = await fs(path, { method: "DELETE" });
+    if (!res.ok && res.status !== 404)
+      fail(`season-video clear failed (${res.status}): ${JSON.stringify(res.data).slice(0, 300)}`);
+    console.log(JSON.stringify({ ok: true, cleared: true }, null, 2));
+    return;
+  }
+  if (sub === "set") {
+    let slot;
+    try {
+      slot = JSON.parse(argVal("--json") || "");
+    } catch {
+      fail("season-video set needs --json '{\"url\":\"https://…\",\"seasonLabel\":\"Q1 2027\"}'.");
+    }
+    const url = String(slot?.url || "");
+    if (!/^https:\/\//.test(url)) fail("season-video set: url must be an https URL.");
+    const seasonLabel = String(slot?.seasonLabel || "");
+    if (!/^Q[1-4] \d{4}$/.test(seasonLabel))
+      fail('season-video set: seasonLabel must look like "Q1 2027".');
+    const docData = { url, seasonLabel, updatedAt: new Date() };
+    const res = await fs(path, { method: "PATCH", body: fields(docData) });
+    if (!res.ok) fail(`season-video set failed (${res.status}): ${JSON.stringify(res.data).slice(0, 300)}`);
+    console.log(JSON.stringify({ ok: true, slot: docData }, null, 2));
+    return;
+  }
+  fail("usage: season-video get | season-video set --json '{...}' | season-video clear");
+}
+
+/**
  * Update a session belonging to the bot's own athlete (Nov 3, 2026 —
  * Casey reversed the create-only rule for corrections/backfills). The
  * patch is merged, Load/points are recomputed with the same mirror the
@@ -822,12 +880,13 @@ try {
     case "update-session": await cmdUpdateSession(args[0]); break;
     case "set-profile": await cmdSetProfile(); break;
     case "trophy-slot": await cmdTrophySlot(args[0]); break;
+    case "season-video": await cmdSeasonVideo(args[0]); break;
     case "mark-sessions": cmdMarkSessions(); break;
     case "post": await cmdPost({ topic: argVal("--topic"), body: argVal("--body"), parentId: null }); break;
     case "reply": await cmdPost({ topic: "general", body: argVal("--body"), parentId: args[0] }); break;
     case "mark": cmdMark(); break;
     default:
-      console.log("Commands: whoami | redeem <code> | fetch [--limit N] | ack <postId...> | flags | sessions [--limit N] [--since ISO] | flag <sessionId> --reason \"...\" | post-session --json '<block>' | update-session <sessionId> --json '<fields>' | set-profile --json '<fields>' | trophy-slot get|set|clear | mark-sessions | post --topic T --body \"...\" | reply <postId> --body \"...\" | mark");
+      console.log("Commands: whoami | redeem <code> | fetch [--limit N] | ack <postId...> | flags | sessions [--limit N] [--since ISO] | flag <sessionId> --reason \"...\" | post-session --json '<block>' | update-session <sessionId> --json '<fields>' | set-profile --json '<fields>' | trophy-slot get|set|clear | season-video get|set|clear | mark-sessions | post --topic T --body \"...\" | reply <postId> --body \"...\" | mark");
   }
 } catch (e) {
   fail(e.message || String(e));
